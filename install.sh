@@ -2,7 +2,7 @@
 set -e
 
 SKILL_DIR="$HOME/.claude/skills/pound"
-SKILL_URL="https://raw.githubusercontent.com/OttoRotter03/pound/main/skill/SKILL.md"
+SKILL_URL="https://raw.githubusercontent.com/Ooootto/pound/main/SKILL.md"
 
 echo "Installing Pound for Claude Code..."
 
