@@ -1,7 +1,6 @@
 {
-  "routes": [
-    { "src": "^/skills/(.+)", "dest": "/api/skills/$1" },
-    { "src": "^/skills$", "dest": "/api/skills/index" },
-    { "src": "/(.*)", "status": 404 }
+  "rewrites": [
+    { "source": "/skills/:name", "destination": "/api/skills/:name" },
+    { "source": "/skills", "destination": "/api/skills" }
   ]
 }
