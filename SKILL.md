@@ -12,7 +12,7 @@ Respond with:
 > **Pound commands:**
 > - `#help` — show this help
 > - `#search <query>` — search for skills by description
-> - `#get <skill-name>` — fetch and activate a skill by exact name
+> - `#<skill-name>` — fetch and activate a skill by exact name
 
 ---
 
@@ -28,7 +28,7 @@ Fetch `https://pound-three.vercel.app/api/skills?q=<query>` (URL-encode the quer
 
 ---
 
-### `#get <skill-name>`
+### `#<skill-name>`
 Fetch and activate a skill by exact name. A skill name is one or more lowercase words separated by hyphens — nothing else. Examples: `product-manager`, `engineer`.
 
 Fetch `https://pound-three.vercel.app/api/skills/<skill-name>`.
