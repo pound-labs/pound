@@ -1,0 +1,63 @@
+export const config = { runtime: "edge" };
+
+import { z } from "zod";
+import { createHandler, HttpError } from "../handler";
+import { db } from "../../db";
+import { skills, users } from "../../db/schema";
+import { eq, and, desc } from "drizzle-orm";
+
+const nameSegment = z.string().min(2).max(60).regex(/^[a-z]+(-[a-z]+)*$/);
+
+const inputSchema = z.union([
+  z.object({ type: z.literal("namespaced"), username: nameSegment, slug: nameSegment }),
+  z.object({ type: z.literal("plain"), slug: nameSegment }),
+]);
+
+export default createHandler({
+  method: "GET",
+  schema: inputSchema,
+  parseInput: (req) => {
+    const pathname = new URL(req.url).pathname.toLowerCase();
+    const parts = pathname.split("/skills/").pop()?.split("/").filter(Boolean) ?? [];
+    if (parts.length === 2) {
+      return { type: "namespaced", username: parts[0], slug: parts[1] };
+    }
+    return { type: "plain", slug: parts[0] ?? "" };
+  },
+  handle: async (input) => {
+    let skill;
+
+    if (input.type === "namespaced") {
+      const [row] = await db
+        .select({ skill: skills })
+        .from(skills)
+        .innerJoin(users, eq(users.id, skills.userId))
+        .where(and(eq(users.username, input.username), eq(skills.slug, input.slug)))
+        .limit(1);
+      skill = row?.skill;
+    } else {
+      const [row] = await db
+        .select({ skill: skills })
+        .from(skills)
+        .where(eq(skills.slug, input.slug))
+        .orderBy(desc(skills.fetchCount))
+        .limit(1);
+      skill = row?.skill;
+    }
+
+    if (!skill) {
+      const invalidSkillSlug = input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
+      throw new HttpError(
+        404,
+        `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <keywords>\`.`
+      );
+    }
+
+    await db
+      .update(skills)
+      .set({ fetchCount: skill.fetchCount + 1 })
+      .where(eq(skills.id, skill.id));
+
+    return skill.content;
+  },
+});
