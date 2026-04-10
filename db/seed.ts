@@ -1,9 +1,12 @@
+import { createHash, randomUUID } from "crypto";
 import { db } from "./index";
 import { users, skills } from "./schema";
 
+const hashApiKey = (key: string) => createHash("sha256").update(key).digest("hex");
+
 const seedUsers = [
-  { username: "otto" },
-  { username: "alice" },
+  { username: "otto", ip: "127.0.0.1", apiKeyHash: hashApiKey(`pound_${randomUUID().replace(/-/g, "")}`) },
+  { username: "alice", ip: "127.0.0.2", apiKeyHash: hashApiKey(`pound_${randomUUID().replace(/-/g, "")}`) },
 ];
 
 const seedSkills = (userIds: Record<string, number>) => [

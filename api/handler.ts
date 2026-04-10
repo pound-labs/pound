@@ -30,13 +30,13 @@ export function createHandler<T>({
 }: {
   method: HttpMethod;
   schema: z.ZodType<T>;
-  parseInput: (req: Request) => unknown;
+  parseInput: (req: Request) => unknown | Promise<unknown>;
   handle: HandlerFn<T>;
 }): (req: Request) => Promise<Response> {
   return async (req: Request) => {
     if (req.method !== method) return new Response("Method Not Allowed", { status: 405 });
 
-    const parsed = schema.safeParse(parseInput(req));
+    const parsed = schema.safeParse(await Promise.resolve(parseInput(req)));
     if (!parsed.success) return badRequest(parsed.error.issues[0].message);
 
     try {

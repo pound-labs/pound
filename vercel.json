@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/signup", "destination": "/api/signup" },
     { "source": "/skills/:username/:name", "destination": "/api/skills/:username/:name" },
     { "source": "/skills/:name", "destination": "/api/skills/:name" },
     { "source": "/skills", "destination": "/api/skills" }

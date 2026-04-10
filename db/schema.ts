@@ -3,6 +3,8 @@ import { pgTable, serial, text, timestamp, integer, uniqueIndex } from "drizzle-
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
+  ip: text("ip").notNull().unique(),
+  apiKeyHash: text("api_key_hash").notNull().unique(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
