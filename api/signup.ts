@@ -1,11 +1,11 @@
 export const config = { runtime: "edge" };
 
 import { z } from "zod";
-import { createHandler, HttpError } from "./handler";
+import { createHandler, HttpError } from "../lib/handler";
 import { db } from "../db";
 import { users } from "../db/schema";
-import { hashApiKey } from "./lib/crypto";
-import { getClientIp } from "./lib/request";
+import { hashApiKey } from "../lib/crypto";
+import { getClientIp } from "../lib";
 
 const signupSchema = z.object({
   username: z
@@ -37,8 +37,10 @@ export default createHandler({
       await db.insert(users).values({ username: data.username, ip, apiKeyHash });
     } catch (err: any) {
       const constraint = err?.cause?.constraint;
-      if (constraint === "users_ip_unique") throw new HttpError(409, "An account already exists from this IP address");
-      if (constraint === "users_username_unique") throw new HttpError(409, "Username already exists");
+      if (constraint === "users_ip_unique")
+        throw new HttpError(409, "An account already exists from this IP address");
+      if (constraint === "users_username_unique")
+        throw new HttpError(409, "Username already exists");
       throw err;
     }
 

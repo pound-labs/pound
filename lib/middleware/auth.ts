@@ -2,17 +2,14 @@ import { db } from "../../db";
 import { users } from "../../db/schema";
 import { eq } from "drizzle-orm";
 import { HttpError, Middleware } from "../handler";
-import { hashApiKey } from "../lib/crypto";
-import { getClientIp } from "../lib/request";
+import { hashApiKey } from "../crypto";
+import { getClientIp } from "..";
 
 export const requireAuth: Middleware = async (req) => {
   const apiKey = req.headers.get("x-api-key");
   if (!apiKey) throw new HttpError(401, "Missing API key");
 
   const ip = getClientIp(req);
-
-  console.log("Headers: ", req.headers);
-  console.log("IP: ", ip);
 
   if (!ip) throw new HttpError(400, "Could not determine client IP address");
 

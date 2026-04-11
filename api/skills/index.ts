@@ -1,8 +1,8 @@
 export const config = { runtime: "edge" };
 
 import { z } from "zod";
-import { createHandler } from "../handler";
-import { requireAuth } from "../middleware/auth";
+import { createHandler } from "../../lib/handler";
+import { requireAuth } from "../../lib/middleware/auth";
 
 const querySchema = z.object({
   q: z.string().min(1, "Query parameter 'q' is required"),

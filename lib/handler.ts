@@ -20,7 +20,10 @@ const badRequest = (msg: string) =>
 function formatResponse(result: HandlerResult): Response {
   return typeof result === "string"
     ? new Response(result, { status: 200, headers: { "Content-Type": "text/markdown; charset=utf-8" } })
-    : new Response(JSON.stringify(result), { status: 200, headers: { "Content-Type": "application/json" } });
+    : new Response(JSON.stringify(result), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
 }
 
 function errorResponse(err: unknown): Response {

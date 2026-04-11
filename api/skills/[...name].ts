@@ -1,8 +1,8 @@
 export const config = { runtime: "edge" };
 
 import { z } from "zod";
-import { createHandler, HttpError } from "../handler";
-import { requireAuth } from "../middleware/auth";
+import { createHandler, HttpError } from "../../lib/handler";
+import { requireAuth } from "../../lib/middleware/auth";
 import { db } from "../../db";
 import { skills, users } from "../../db/schema";
 import { eq, and, desc } from "drizzle-orm";
