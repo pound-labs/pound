@@ -15,6 +15,7 @@
     "@vercel/edge": "^1.2.2",
     "dotenv": "^17.4.0",
     "drizzle-kit": "^0.31.10",
+    "prettier": "^3.8.2",
     "typescript": "^5.9.3",
     "vercel": "^50.37.3"
   },
