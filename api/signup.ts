@@ -4,14 +4,8 @@ import { z } from "zod";
 import { createHandler, HttpError } from "./handler";
 import { db } from "../db";
 import { users } from "../db/schema";
-
-async function hashApiKey(key: string): Promise<string> {
-  const encoded = new TextEncoder().encode(key);
-  const buffer = await crypto.subtle.digest("SHA-256", encoded);
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
+import { hashApiKey } from "./lib/crypto";
+import { getClientIp } from "./lib/request";
 
 const signupSchema = z.object({
   username: z
@@ -32,9 +26,7 @@ export default createHandler({
     }
   },
   handle: async (data, req) => {
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-      req.headers.get("x-real-ip");
+    const ip = getClientIp(req);
 
     if (!ip) throw new HttpError(400, "Could not determine client IP address");
 

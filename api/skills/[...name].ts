@@ -2,11 +2,16 @@ export const config = { runtime: "edge" };
 
 import { z } from "zod";
 import { createHandler, HttpError } from "../handler";
+import { requireAuth } from "../middleware/auth";
 import { db } from "../../db";
 import { skills, users } from "../../db/schema";
 import { eq, and, desc } from "drizzle-orm";
 
-const nameSegment = z.string().min(2).max(60).regex(/^[a-z]+(-[a-z]+)*$/);
+const nameSegment = z
+  .string()
+  .min(2)
+  .max(60)
+  .regex(/^[a-z]+(-[a-z]+)*$/);
 
 const inputSchema = z.union([
   z.object({ type: z.literal("namespaced"), username: nameSegment, slug: nameSegment }),
@@ -16,6 +21,7 @@ const inputSchema = z.union([
 export default createHandler({
   method: "GET",
   schema: inputSchema,
+  middleware: [requireAuth],
   parseInput: (req) => {
     const pathname = new URL(req.url).pathname.toLowerCase();
     const parts = pathname.split("/skills/").pop()?.split("/").filter(Boolean) ?? [];
@@ -46,7 +52,8 @@ export default createHandler({
     }
 
     if (!skill) {
-      const invalidSkillSlug = input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
+      const invalidSkillSlug =
+        input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
       throw new HttpError(
         404,
         `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <keywords>\`.`

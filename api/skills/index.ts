@@ -2,6 +2,7 @@ export const config = { runtime: "edge" };
 
 import { z } from "zod";
 import { createHandler } from "../handler";
+import { requireAuth } from "../middleware/auth";
 
 const querySchema = z.object({
   q: z.string().min(1, "Query parameter 'q' is required"),
@@ -15,6 +16,7 @@ const MOCK_RESULTS = [
 
 export default createHandler({
   method: "GET",
+  middleware: [requireAuth],
   schema: querySchema,
   parseInput: (req) => ({ q: new URL(req.url).searchParams.get("q") }),
   handle: async () => ({ results: MOCK_RESULTS }),
