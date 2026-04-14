@@ -1,5 +1,3 @@
-export const config = { runtime: "edge" };
-
 import { z } from "zod";
 import { sql, eq, isNotNull } from "drizzle-orm";
 import { createHandler } from "../../lib/handler";

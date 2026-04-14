@@ -1,5 +1,3 @@
-export const config = { runtime: "edge" };
-
 import { z } from "zod";
 import { createHandler, HttpError } from "../lib/handler";
 import { db } from "../db";
