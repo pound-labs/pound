@@ -1,0 +1,21 @@
+{
+  "name": "pound-cli",
+  "version": "0.1.1",
+  "description": "CLI for the Pound skill marketplace",
+  "license": "ISC",
+  "bin": {
+    "pound": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node18 --outfile=dist/index.js",
+    "dev": "node --watch dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "esbuild": "^0.27.4",
+    "typescript": "^5.9.3"
+  }
+}
