@@ -1,10 +1,10 @@
-import { pgTable, serial, text, timestamp, integer, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, integer, uniqueIndex, index, boolean } from "drizzle-orm/pg-core";
 import { vector } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
-  ip: text("ip").notNull().unique(),
+  ip: text("ip").notNull(),
   apiKeyHash: text("api_key_hash").notNull().unique(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -16,6 +16,7 @@ export const skills = pgTable("skills", {
   slug: text("slug").notNull(),
   name: text("name").notNull(),
   content: text("content").notNull(),
+  isPublic: boolean("is_public").notNull().default(false),
   fetchCount: integer("fetch_count").notNull().default(0),
   embedding: vector("embedding", { dimensions: 1536 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),

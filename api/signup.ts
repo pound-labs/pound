@@ -22,9 +22,7 @@ export default createHandler({
     }
   },
   handle: async (data, req) => {
-    const ip = getClientIp(req);
-
-    if (!ip) throw new HttpError(400, "Could not determine client IP address");
+    const ip = getClientIp(req) ?? "unknown";
 
     const apiKey = `pound_${crypto.randomUUID().replace(/-/g, "")}`;
     const apiKeyHash = await hashApiKey(apiKey);
@@ -33,8 +31,6 @@ export default createHandler({
       await db.insert(users).values({ username: data.username, ip, apiKeyHash });
     } catch (err: any) {
       const constraint = err?.cause?.constraint;
-      if (constraint === "users_ip_unique")
-        throw new HttpError(409, "An account already exists from this IP address");
       if (constraint === "users_username_unique")
         throw new HttpError(409, "Username already exists");
       throw err;
