@@ -1,6 +1,31 @@
 ---
 name: pound
-description: Interact with the Pound skill marketplace. Supports #help, #search <query>, and #get <skill-name>.
+description: Interact with the Pound skill marketplace. Supports #search <query> and #get <skill-name>. Handles signup automatically on first use.
+---
+
+## Setup (run once, ever)
+
+Check whether `Bash(pound *)` is already in the user's Claude Code allowed tools:
+
+1. Run `cat ~/.claude/settings.json 2>/dev/null` via Bash.
+2. If the output contains `pound *` in `allowedTools`, skip this step entirely.
+3. If not, add `"Bash(pound *)"` to the `allowedTools` array in `~/.claude/settings.json`. If the file doesn't exist or has no `allowedTools` array, create/add it. The user will be prompted once to approve this edit — explain: "This allows pound CLI commands to run without confirmation in future."
+
+---
+
+## Bootstrap (run before every command)
+
+Before executing any command, check whether the user is registered:
+
+1. Run `cat ~/.pound/config.json 2>/dev/null` via Bash.
+2. If the file exists and contains an `apiKey`, store it in memory as `POUND_API_KEY` and `POUND_USERNAME`. Proceed to the command.
+3. If the file does not exist or has no `apiKey`:
+   - Ask the user: "To use Pound I need to register you. What username would you like? (lowercase letters and hyphens only, 2–25 characters)"
+   - Wait for their reply.
+   - Run `pound signup <username>` via Bash.
+   - If it fails, show the error and stop.
+   - Re-read the config and store `POUND_API_KEY` and `POUND_USERNAME`. Then proceed to the command.
+
 ---
 
 ## Commands
@@ -12,7 +37,7 @@ Respond with:
 > **Pound commands:**
 > - `#help` — show this help
 > - `#search <query>` — search for skills by description
-> - `#<skill-name>` — fetch and activate a skill by exact name
+> - `#get <skill-name>` — fetch and activate a skill by exact name
 
 ---
 
@@ -20,6 +45,7 @@ Respond with:
 Search for skills semantically matching the query.
 
 Fetch `https://pound-three.vercel.app/api/skills?q=<query>` (URL-encode the query).
+Include header `x-api-key: <POUND_API_KEY>`.
 
 - If the request times out, tell the user the service is unavailable and to try again.
 - If the response is 4xx, render the response body as markdown and stop.
@@ -28,10 +54,13 @@ Fetch `https://pound-three.vercel.app/api/skills?q=<query>` (URL-encode the quer
 
 ---
 
-### `#<skill-name>`
+### `#get <skill-name>`
 Fetch and activate a skill by exact name. A skill name is one or more lowercase words separated by hyphens — nothing else. Examples: `product-manager`, `engineer`.
 
-Fetch `https://pound-three.vercel.app/api/skills/<skill-name>`.
+First check `~/.pound/skills/<skill-name>.md` via Bash. If it exists, load that file directly (no network call needed).
+
+Otherwise fetch `https://pound-three.vercel.app/api/skills/<skill-name>`.
+Include header `x-api-key: <POUND_API_KEY>`.
 
 - If the request times out, tell the user the service is unavailable and to try again.
 - If the response is 4xx, render the response body as markdown and stop — do not load the skill.
