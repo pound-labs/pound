@@ -5,14 +5,10 @@ import { createHandler, HttpError } from "../lib/handler";
 import { db } from "../db";
 import { users } from "../db/schema";
 import { hashApiKey } from "../lib/crypto";
-import { getClientIp } from "../lib";
+import { getClientIp, usernameSchema } from "../lib";
 
 const signupSchema = z.object({
-  username: z
-    .string()
-    .min(1)
-    .max(64)
-    .regex(/^[a-zA-Z0-9-]+$/, "Username may only contain letters, numbers, and hyphens"),
+  username: usernameSchema,
 });
 
 export default createHandler({

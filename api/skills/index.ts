@@ -1,11 +1,12 @@
 export const config = { runtime: "edge" };
 
 import { z } from "zod";
-import { sql } from "drizzle-orm";
+import { sql, eq, isNotNull } from "drizzle-orm";
 import { createHandler } from "../../lib/handler";
 import { requireAuth } from "../../lib/middleware/auth";
 import { embed } from "../../lib/embed";
 import { db } from "../../db";
+import { skills, users } from "../../db/schema";
 
 const querySchema = z.object({
   q: z.string().min(1, "Query parameter 'q' is required"),
@@ -20,22 +21,30 @@ export default createHandler({
     const vector = await embed(q);
     const vectorLiteral = `[${vector.join(",")}]`;
 
-    const results = await db.execute(sql`
-      SELECT s.slug, s.name, u.username,
-             1 - (s.embedding <=> ${vectorLiteral}::vector) AS similarity
-      FROM skills s
-      INNER JOIN users u ON u.id = s.user_id
-      WHERE s.embedding IS NOT NULL
-      ORDER BY s.embedding <=> ${vectorLiteral}::vector
-      LIMIT 10
-    `);
+    const distance = sql<number>`(${skills.embedding} <=> ${vectorLiteral}::vector)`;
+    const similarity = sql<number>`1 - (${skills.embedding} <=> ${vectorLiteral}::vector)`;
+
+    const rows = await db
+      .select({
+        slug: skills.slug,
+        name: skills.name,
+        username: users.username,
+        similarity,
+      })
+      .from(skills)
+      .innerJoin(users, eq(users.id, skills.userId))
+      .where(isNotNull(skills.embedding))
+      .orderBy(distance)
+      .limit(5);
 
     return {
-      results: results.rows.map((r) => ({
-        slug: `${r.username}/${r.slug}`,
-        name: r.name,
-        similarity: Math.round((r.similarity as number) * 100) / 100,
-      })),
+      results: rows
+        .filter((r) => r.similarity > 0.3)
+        .map((r) => ({
+          slug: `${r.username}/${r.slug}`,
+          name: r.name,
+          similarity: Math.round(r.similarity * 100) / 100,
+        })),
     };
   },
 });

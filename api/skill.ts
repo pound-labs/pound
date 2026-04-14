@@ -1,21 +1,22 @@
 export const config = { runtime: "edge" };
 
 import { z } from "zod";
-import { createHandler, HttpError } from "../../lib/handler";
-import { requireAuth } from "../../lib/middleware/auth";
-import { db } from "../../db";
-import { skills, users } from "../../db/schema";
+import { createHandler, HttpError } from "../lib/handler";
+import { requireAuth } from "../lib/middleware/auth";
+import { usernameSchema } from "../lib";
+import { db } from "../db";
+import { skills, users } from "../db/schema";
 import { eq, and, desc } from "drizzle-orm";
 
-const nameSegment = z
+const slugSchema = z
   .string()
   .min(2)
   .max(60)
-  .regex(/^[a-z]+(-[a-z]+)*$/);
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 const inputSchema = z.union([
-  z.object({ type: z.literal("namespaced"), username: nameSegment, slug: nameSegment }),
-  z.object({ type: z.literal("plain"), slug: nameSegment }),
+  z.object({ type: z.literal("namespaced"), username: usernameSchema, slug: slugSchema }),
+  z.object({ type: z.literal("plain"), slug: slugSchema }),
 ]);
 
 export default createHandler({
@@ -26,6 +27,7 @@ export default createHandler({
     const pathname = new URL(req.url).pathname.toLowerCase();
     const parts = pathname.split("/skills/").pop()?.split("/").filter(Boolean) ?? [];
     if (parts.length === 2) {
+      console.log("Namespaced: ", parts);
       return { type: "namespaced", username: parts[0], slug: parts[1] };
     }
     return { type: "plain", slug: parts[0] ?? "" };
@@ -56,7 +58,7 @@ export default createHandler({
         input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
       throw new HttpError(
         404,
-        `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <keywords>\`.`
+        `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
       );
     }
 
