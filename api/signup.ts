@@ -28,8 +28,7 @@ export default createHandler({
     try {
       await db.insert(users).values({ username: data.username, ip, apiKeyHash });
     } catch (err: any) {
-      const constraint = err?.cause?.constraint;
-      if (constraint === "users_username_unique")
+      if (err?.cause?.code === "23505")
         throw new HttpError(409, "Username already exists");
       throw err;
     }
