@@ -27,6 +27,7 @@ export default createHandler({
         slug: skills.slug,
         name: skills.name,
         username: users.username,
+        description: skills.description,
         similarity,
       })
       .from(skills)
@@ -41,6 +42,8 @@ export default createHandler({
         .map((r) => ({
           slug: `${r.username}/${r.slug}`,
           name: r.name,
+          username: r.username,
+          description: r.description,
           similarity: Math.round(r.similarity * 100) / 100,
         })),
     };

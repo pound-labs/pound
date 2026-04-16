@@ -1,4 +1,13 @@
-import { pgTable, serial, text, timestamp, integer, uniqueIndex, index, boolean } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  integer,
+  uniqueIndex,
+  index,
+  boolean,
+} from "drizzle-orm/pg-core";
 import { vector } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -10,18 +19,25 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const skills = pgTable("skills", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  slug: text("slug").notNull(),
-  name: text("name").notNull(),
-  content: text("content").notNull(),
-  isPublic: boolean("is_public").notNull().default(false),
-  fetchCount: integer("fetch_count").notNull().default(0),
-  embedding: vector("embedding", { dimensions: 1536 }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-}, (t) => [
-  uniqueIndex("skills_user_id_slug_idx").on(t.userId, t.slug),
-  index("skills_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
-]);
+export const skills = pgTable(
+  "skills",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    content: text("content").notNull(),
+    description: text("description"),
+    isPublic: boolean("is_public").notNull().default(false),
+    fetchCount: integer("fetch_count").notNull().default(0),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("skills_user_id_slug_idx").on(t.userId, t.slug),
+    index("skills_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
+  ]
+);
