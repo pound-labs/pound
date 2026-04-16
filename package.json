@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "dependencies": {
+    "@chenglou/pretext": "^0.0.5",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.12.12",
     "openai": "^6.34.0",
