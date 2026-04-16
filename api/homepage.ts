@@ -43,11 +43,12 @@ main {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   gap: 20px;
 }
 
 h1 {
-  font-size: clamp(72px, 13vw, 128px);
+  font-size: clamp(48px, 8vw, 88px);
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1;
@@ -209,7 +210,7 @@ function buildLayout() {
       x, y,
       ox: x, oy: y,
       vx: 0, vy: 0,
-      alpha: 0.07 + Math.random() * 0.09,
+      alpha: 0.1 + Math.random() * 0.11,
     });
     x += w.width + GAP;
   }
