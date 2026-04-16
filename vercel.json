@@ -1,8 +1,0 @@
-{
-  "routes": [
-    { "src": "/signup", "dest": "/api/signup" },
-    { "src": "/skills/.+", "dest": "/api/skill" },
-    { "src": "/skills", "dest": "/api/skills" },
-    { "src": "/api/.*", "dest": "/api/404" }
-  ]
-}
