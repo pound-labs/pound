@@ -1,6 +1,6 @@
 ---
 name: pound
-description: Interact with the Pound skill marketplace. Supports #search <query> and #get <skill-name>.
+description: Interact with the Pound skill marketplace. Supports #search <query>, #get <skill-name>, and #all.
 ---
 
 ## Commands
@@ -13,6 +13,19 @@ Respond with:
 > - `#help` — show this help
 > - `#search <query>` — search for skills by description
 > - `#get <skill-name>` — fetch and activate a skill by exact name
+> - `#all [public|private]` — list your skills
+
+---
+
+### `#all [public|private]`
+List the user's own skills. Accepts an optional filter: `public`, `private`, or nothing (all).
+
+If no filter is given, ask the user: "Would you like to see all your skills, or just public or private ones?"
+
+Run `pound all [filter]` via Bash, where filter is `public`, `private`, or omitted.
+
+- On success, the command prints a table of skills with Name, Slug, Visibility, and Description columns. Display it as-is.
+- If the command exits non-zero, show the error and stop.
 
 ---
 

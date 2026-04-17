@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createHandler, HttpError } from "../../lib/handler";
+import { createHandler, HttpError } from "../../../lib/handler";
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID!;
 

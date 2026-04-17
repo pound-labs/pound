@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { createHandler, HttpError } from "../lib/handler";
-import { requireAuth, getAuthUser } from "../lib/middleware/auth";
-import { usernameSchema } from "../lib";
-import { db } from "../db";
-import { skills, users } from "../db/schema";
+import { createHandler, HttpError } from "../../../lib/handler";
+import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
+import { usernameSchema } from "../../../lib";
+import { db } from "../../../db";
+import { skills, users } from "../../../db/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 
 const slugSchema = z
@@ -42,6 +42,7 @@ export default createHandler({
         .limit(1);
       skill = row?.skill;
     } else {
+      // If there is no name provided we return the skill with the highest fetch count
       const [row] = await db
         .select({ skill: skills })
         .from(skills)

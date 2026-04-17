@@ -4,7 +4,8 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-const API_BASE = "https://pound.sh";
+// const API_BASE = "https://pound.sh";
+const API_BASE = "http://localhost:3000";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
@@ -125,6 +126,47 @@ async function cmdGet(skillName: string): Promise<void> {
   process.stdout.write(body);
 }
 
+async function cmdAll(filter: string = "all"): Promise<void> {
+  const config = readConfig();
+  if (!config) die("Not signed up. Run: pound signup");
+
+  if (!["all", "public", "private"].includes(filter)) {
+    die(`Invalid filter "${filter}". Use: all, public, private`);
+  }
+
+  const res = await fetch(`${API_BASE}/skills/mine?filter=${filter}`, {
+    headers: { "x-api-key": config.apiKey },
+  });
+
+  const body = await res.text();
+  if (!res.ok) die(stripErrorPrefix(body));
+
+  const { skills } = JSON.parse(body) as {
+    skills: Array<{ slug: string; name: string; description: string | null; isPublic: boolean }>;
+  };
+
+  if (skills.length === 0) {
+    process.stdout.write("No skills found.\n");
+    return;
+  }
+
+  const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
+  const W = { name: 24, slug: 28, visibility: 8, desc: 40 };
+
+  process.stdout.write(
+    `${col("Name", W.name)}  ${col("Slug", W.slug)}  ${col("Visibility", W.visibility)}  Description\n`
+  );
+  process.stdout.write(
+    `${"-".repeat(W.name)}  ${"-".repeat(W.slug)}  ${"-".repeat(W.visibility)}  ${"-".repeat(W.desc)}\n`
+  );
+
+  for (const skill of skills) {
+    process.stdout.write(
+      `${col(skill.name, W.name)}  ${col(`${config.username}/${skill.slug}`, W.slug)}  ${col(skill.isPublic ? "public" : "private", W.visibility)}  ${skill.description ?? ""}\n`
+    );
+  }
+}
+
 async function cmdUpload(filePath: string): Promise<void> {
   const config = readConfig();
   if (!config) die("Not signed up. Run: pound signup");
@@ -155,6 +197,7 @@ function printUsage(): void {
       "  pound search <query>      Search for skills by description",
       "  pound get <skill-name>    Fetch and activate a skill",
       "  pound upload <file.md>    Upload a skill to the marketplace",
+      "  pound all [public|private] List your skills",
       "",
     ].join("\n")
   );
@@ -167,6 +210,7 @@ async function main(): Promise<void> {
   if (cmd === "search" && arg) return cmdSearch(arg);
   if (cmd === "get" && arg) return cmdGet(arg);
   if (cmd === "upload" && arg) return cmdUpload(arg);
+  if (cmd === "all") return cmdAll(arg);
 
   printUsage();
   process.exit(cmd ? 1 : 0);
