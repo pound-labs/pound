@@ -1,4 +1,4 @@
-import { isNull } from "drizzle-orm";
+import { isNull, eq } from "drizzle-orm";
 import { db } from "../db";
 import { skills } from "../db/schema";
 import { embed } from "../lib/embed";
@@ -29,5 +29,4 @@ async function backfill() {
   console.log("Done.");
 }
 
-import { eq } from "drizzle-orm";
 backfill().catch((err) => { console.error(err); process.exit(1); });
