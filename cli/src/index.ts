@@ -7,7 +7,6 @@ import os from "os";
 const API_BASE = "https://pound.sh";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
-const SKILLS_DIR = path.join(CONFIG_DIR, "skills");
 
 const USERNAME_RE = /^[a-z-]{2,25}$/;
 
