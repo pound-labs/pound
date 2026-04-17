@@ -1,0 +1,66 @@
+import { z } from "zod";
+import { createHandler, HttpError } from "../../../lib/handler";
+import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
+import { RESERVED_SLUGS } from "../../../lib/reserved";
+import { db } from "../../../db";
+import { skills } from "../../../db/schema";
+import { embed } from "../../../lib/embed";
+
+const inputSchema = z.object({
+  slug: z
+    .string()
+    .min(2)
+    .max(60)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug may only contain lowercase letters, numbers, and hyphens"),
+  content: z.string().min(1).max(24 * 1024, "Skill content exceeds the 24KB limit"),
+  isPublic: z.boolean().default(false),
+});
+
+function parseFrontmatter(content: string): { name?: string; description?: string } {
+  const match = content.match(/^---\n([\s\S]*?)\n---/);
+  if (!match) return {};
+  const fm = match[1];
+  return {
+    name: fm.match(/^name:\s*(.+)$/m)?.[1]?.trim(),
+    description: fm.match(/^description:\s*(.+)$/m)?.[1]?.trim(),
+  };
+}
+
+export default createHandler({
+  method: "POST",
+  middleware: [
+    async (req) => {
+      const ct = req.headers.get("content-type") ?? "";
+      if (!ct.includes("application/json")) {
+        throw new HttpError(415, "Content-Type must be application/json");
+      }
+    },
+    requireAuth,
+  ],
+  schema: inputSchema,
+  parseInput: async (req) => {
+    try {
+      return await req.json();
+    } catch {
+      return {};
+    }
+  },
+  handle: async ({ slug, content, isPublic }, req) => {
+    if (RESERVED_SLUGS.has(slug)) {
+      throw new HttpError(409, `"${slug}" is a reserved name and cannot be used for a skill.`);
+    }
+    const { id: userId } = getAuthUser(req)!;
+    const { name = slug, description } = parseFrontmatter(content);
+    const embedding = await embed(`${name}\n\n${content}`);
+
+    await db
+      .insert(skills)
+      .values({ userId, slug, name, description, content, isPublic, embedding })
+      .onConflictDoUpdate({
+        target: [skills.userId, skills.slug],
+        set: { name, description, content, isPublic, embedding, updatedAt: new Date() },
+      });
+
+    return { slug: `${getAuthUser(req)!.username}/${slug}`, isPublic };
+  },
+});

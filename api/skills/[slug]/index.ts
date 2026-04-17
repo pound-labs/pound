@@ -4,7 +4,7 @@ import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
 import { usernameSchema } from "../../../lib";
 import { db } from "../../../db";
 import { skills, users } from "../../../db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, or, desc, sql } from "drizzle-orm";
 
 const slugSchema = z
   .string()
@@ -25,12 +25,12 @@ export default createHandler({
     const pathname = new URL(req.url).pathname.toLowerCase();
     const parts = pathname.split("/skills/").pop()?.split("/").filter(Boolean) ?? [];
     if (parts.length === 2) {
-      console.log("Namespaced: ", parts);
       return { type: "namespaced", username: parts[0], slug: parts[1] };
     }
     return { type: "plain", slug: parts[0] ?? "" };
   },
   handle: async (input, req) => {
+    const authUser = getAuthUser(req)!;
     let skill;
 
     if (input.type === "namespaced") {
@@ -38,35 +38,40 @@ export default createHandler({
         .select({ skill: skills })
         .from(skills)
         .innerJoin(users, eq(users.id, skills.userId))
-        .where(and(eq(users.username, input.username), eq(skills.slug, input.slug)))
+        .where(and(
+          eq(users.username, input.username),
+          eq(skills.slug, input.slug),
+          or(eq(skills.isPublic, true), eq(skills.userId, authUser.id))
+        ))
         .limit(1);
       skill = row?.skill;
     } else {
-      // If there is no name provided we return the skill with the highest fetch count
-      const [row] = await db
+      // 1. User's own skill (public or private) takes priority
+      const [own] = await db
         .select({ skill: skills })
         .from(skills)
-        .where(eq(skills.slug, input.slug))
-        .orderBy(desc(skills.fetchCount))
+        .where(and(eq(skills.slug, input.slug), eq(skills.userId, authUser.id)))
         .limit(1);
-      skill = row?.skill;
+
+      if (own) {
+        skill = own.skill;
+      } else {
+        // 2. Highest-fetch public skill as fallback
+        const [pub] = await db
+          .select({ skill: skills })
+          .from(skills)
+          .where(and(eq(skills.slug, input.slug), eq(skills.isPublic, true)))
+          .orderBy(desc(skills.fetchCount))
+          .limit(1);
+        skill = pub?.skill;
+      }
     }
 
     if (!skill) {
-      const invalidSkillSlug =
-        input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
+      const label = input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
       throw new HttpError(
         404,
-        `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
-      );
-    }
-
-    if (!skill.isPublic && skill.userId !== getAuthUser(req)?.id) {
-      const invalidSkillSlug =
-        input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
-      throw new HttpError(
-        404,
-        `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
+        `**${label}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
       );
     }
 
