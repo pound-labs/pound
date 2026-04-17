@@ -4,7 +4,7 @@ import { requireAuth } from "../lib/middleware/auth";
 import { usernameSchema } from "../lib";
 import { db } from "../db";
 import { skills, users } from "../db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 const slugSchema = z
   .string()
@@ -62,7 +62,7 @@ export default createHandler({
 
     await db
       .update(skills)
-      .set({ fetchCount: skill.fetchCount + 1 })
+      .set({ fetchCount: sql`${skills.fetchCount} + 1` })
       .where(eq(skills.id, skill.id));
 
     return skill.content;
