@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createHandler, HttpError } from "../lib/handler";
-import { requireAuth } from "../lib/middleware/auth";
+import { requireAuth, getAuthUser } from "../lib/middleware/auth";
 import { usernameSchema } from "../lib";
 import { db } from "../db";
 import { skills, users } from "../db/schema";
@@ -30,7 +30,7 @@ export default createHandler({
     }
     return { type: "plain", slug: parts[0] ?? "" };
   },
-  handle: async (input) => {
+  handle: async (input, req) => {
     let skill;
 
     if (input.type === "namespaced") {
@@ -58,6 +58,10 @@ export default createHandler({
         404,
         `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
       );
+    }
+
+    if (!skill.isPublic && skill.userId !== getAuthUser(req)?.id) {
+      throw new HttpError(403, "This skill is private.");
     }
 
     // Fire-and-forget — don't block the response on an analytics write

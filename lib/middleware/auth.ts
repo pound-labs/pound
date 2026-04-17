@@ -4,9 +4,18 @@ import { eq } from "drizzle-orm";
 import { HttpError, Middleware } from "../handler";
 import { hashApiKey } from "../crypto";
 
+type AuthUser = { id: number; username: string };
+
+// Stores authenticated user for the duration of a request
+const authContext = new WeakMap<Request, AuthUser>();
+
+export function getAuthUser(req: Request): AuthUser | null {
+  return authContext.get(req) ?? null;
+}
+
 // Cache hash→user for 60s to avoid a DB round-trip on every request.
 // If a key is revoked it stays valid until the TTL expires — acceptable for this use case.
-const authCache = new Map<string, { userId: number; username: string; expiresAt: number }>();
+const authCache = new Map<string, { user: AuthUser; expiresAt: number }>();
 const AUTH_CACHE_TTL_MS = 60_000;
 
 export const requireAuth: Middleware = async (req) => {
@@ -16,7 +25,10 @@ export const requireAuth: Middleware = async (req) => {
   const apiKeyHash = await hashApiKey(apiKey);
 
   const cached = authCache.get(apiKeyHash);
-  if (cached && cached.expiresAt > Date.now()) return;
+  if (cached && cached.expiresAt > Date.now()) {
+    authContext.set(req, cached.user);
+    return;
+  }
 
   const user = await db
     .select({ id: users.id, username: users.username })
@@ -27,5 +39,6 @@ export const requireAuth: Middleware = async (req) => {
 
   if (!user) throw new HttpError(401, "Invalid API key");
 
-  authCache.set(apiKeyHash, { userId: user.id, username: user.username, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+  authCache.set(apiKeyHash, { user, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+  authContext.set(req, user);
 };
