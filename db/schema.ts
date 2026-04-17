@@ -38,6 +38,7 @@ export const skills = pgTable(
   },
   (t) => [
     uniqueIndex("skills_user_id_slug_idx").on(t.userId, t.slug),
+    index("skills_slug_idx").on(t.slug),
     index("skills_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
   ]
 );

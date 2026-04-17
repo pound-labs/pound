@@ -60,10 +60,11 @@ export default createHandler({
       );
     }
 
-    await db
-      .update(skills)
+    // Fire-and-forget — don't block the response on an analytics write
+    db.update(skills)
       .set({ fetchCount: sql`${skills.fetchCount} + 1` })
-      .where(eq(skills.id, skill.id));
+      .where(eq(skills.id, skill.id))
+      .catch(() => {});
 
     return skill.content;
   },
