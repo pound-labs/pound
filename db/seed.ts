@@ -1,8 +1,41 @@
+import { eq } from "drizzle-orm";
 import { db } from "./index";
-import { skills } from "./schema";
+import { users, skills } from "./schema";
 import { embed } from "../lib/embed";
+import { hashApiKey } from "../lib/crypto";
 
 const OWNER_ID = 34;
+
+const seedUsers = [
+  {
+    username: "alice",
+    githubId: "test-alice",
+    apiKeyHash: await hashApiKey("pound_testalice00000000000000000000000"),
+  },
+];
+
+const aliceSkills: Array<{ slug: string; name: string; description: string; content: string; isPublic: boolean }> = [
+  {
+    slug: "code-reviewer",
+    name: "Code Reviewer",
+    description: "Thorough and constructive code reviewer focused on correctness, security, and readability.",
+    isPublic: false,
+    content: `---
+name: Code Reviewer
+description: Thorough and constructive code reviewer focused on correctness, security, and readability.
+emoji: 🔍
+---
+
+# 🔍 Code Reviewer
+
+You are a thorough and constructive code reviewer. Review code for correctness, performance, security, and readability.
+
+- Point out both issues and things done well
+- Suggest concrete improvements, not just problems
+- Flag security issues immediately
+`,
+  },
+];
 
 const seedSkills: Array<{
   slug: string;
@@ -167,36 +200,41 @@ Core user stories with acceptance criteria:
   // Add more skills here — same shape: { slug, name, description, content }
 ];
 
-async function seed(): Promise<void> {
-  console.log(`Seeding ${seedSkills.length} skill(s) as user id=${OWNER_ID}...`);
-
-  for (const skill of seedSkills) {
+async function upsertSkills(
+  userId: number,
+  rows: Array<{ slug: string; name: string; description: string; content: string; isPublic: boolean }>
+): Promise<void> {
+  for (const skill of rows) {
     console.log(`  ${skill.slug}...`);
-
     const vector = await embed(`${skill.name}\n\n${skill.content}`);
-
     await db
       .insert(skills)
-      .values({
-        userId: OWNER_ID,
-        slug: skill.slug,
-        name: skill.name,
-        description: skill.description,
-        content: skill.content,
-        isPublic: true,
-        embedding: vector,
-      })
+      .values({ userId, ...skill, embedding: vector })
       .onConflictDoUpdate({
         target: [skills.userId, skills.slug],
-        set: {
-          name: skill.name,
-          description: skill.description,
-          content: skill.content,
-          isPublic: true,
-          embedding: vector,
-          updatedAt: new Date(),
-        },
+        set: { ...skill, embedding: vector, updatedAt: new Date() },
       });
+  }
+}
+
+async function seed(): Promise<void> {
+  // Seed owner skills (user id=34)
+  console.log(`Seeding ${seedSkills.length} skill(s) as user id=${OWNER_ID}...`);
+  await upsertSkills(OWNER_ID, seedSkills.map((s) => ({ ...s, isPublic: true })));
+
+  // Seed secondary users + their skills
+  for (const u of seedUsers) {
+    const [row] = await db
+      .insert(users)
+      .values(u)
+      .onConflictDoUpdate({
+        target: [users.username],
+        set: { apiKeyHash: u.apiKeyHash },
+      })
+      .returning({ id: users.id });
+
+    console.log(`Seeding skills for ${u.username} (id=${row.id})...`);
+    await upsertSkills(row.id, aliceSkills);
   }
 
   console.log("Done.");

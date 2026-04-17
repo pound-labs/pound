@@ -61,7 +61,12 @@ export default createHandler({
     }
 
     if (!skill.isPublic && skill.userId !== getAuthUser(req)?.id) {
-      throw new HttpError(403, "This skill is private.");
+      const invalidSkillSlug =
+        input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
+      throw new HttpError(
+        404,
+        `**${invalidSkillSlug}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
+      );
     }
 
     // Fire-and-forget — don't block the response on an analytics write

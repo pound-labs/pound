@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { sql, eq, isNotNull } from "drizzle-orm";
+import { sql, eq, isNotNull, or, and } from "drizzle-orm";
 import { createHandler } from "../../lib/handler";
-import { requireAuth } from "../../lib/middleware/auth";
+import { requireAuth, getAuthUser } from "../../lib/middleware/auth";
 import { embed } from "../../lib/embed";
 import { db } from "../../db";
 import { skills, users } from "../../db/schema";
@@ -15,7 +15,8 @@ export default createHandler({
   middleware: [requireAuth],
   schema: querySchema,
   parseInput: (req) => ({ q: new URL(req.url).searchParams.get("q") }),
-  handle: async ({ q }) => {
+  handle: async ({ q }, req) => {
+    const authUser = getAuthUser(req);
     const vector = await embed(q);
     const vectorLiteral = `[${vector.join(",")}]`;
 
@@ -32,7 +33,7 @@ export default createHandler({
       })
       .from(skills)
       .innerJoin(users, eq(users.id, skills.userId))
-      .where(isNotNull(skills.embedding))
+      .where(and(isNotNull(skills.embedding), or(eq(skills.isPublic, true), eq(skills.userId, authUser!.id))))
       .orderBy(distance)
       .limit(5);
 
