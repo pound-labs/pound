@@ -8,8 +8,6 @@ const API_BASE = "https://pound.sh";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
-const USERNAME_RE = /^[a-z-]{2,25}$/;
-
 type Config = { username: string; apiKey: string };
 
 function readConfig(): Config | null {
@@ -34,32 +32,52 @@ function stripErrorPrefix(body: string): string {
   return body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim();
 }
 
-async function cmdSignup(username: string): Promise<void> {
-  if (!USERNAME_RE.test(username)) {
-    die("Username must be 2–25 characters, lowercase letters and hyphens only");
+async function cmdSignup(): Promise<void> {
+  const startRes = await fetch(`${API_BASE}/signup/start`, { method: "POST" });
+  const startBody = await startRes.text();
+  if (!startRes.ok) die(stripErrorPrefix(startBody));
+
+  const { device_code, user_code, verification_uri, interval } = JSON.parse(startBody) as {
+    device_code: string;
+    user_code: string;
+    verification_uri: string;
+    interval: number;
+  };
+
+  process.stdout.write(`\n🔐 Sign in with GitHub to create your Pound account.\n\n`);
+  process.stdout.write(`1. Go to:     ${verification_uri}\n`);
+  process.stdout.write(`2. Enter code: ${user_code}\n\n`);
+  process.stdout.write(`Waiting for authorization...\n`);
+
+  const pollMs = Math.max(interval, 5) * 1000;
+
+  while (true) {
+    await new Promise((r) => setTimeout(r, pollMs));
+
+    const res = await fetch(`${API_BASE}/signup/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ device_code }),
+    });
+
+    const body = await res.text();
+    if (!res.ok) die(stripErrorPrefix(body));
+
+    const data = JSON.parse(body) as { pending?: boolean; username?: string; apiKey?: string };
+
+    if (data.pending) continue;
+
+    if (!data.username || !data.apiKey) die("Unexpected response from server");
+
+    writeConfig({ username: data.username, apiKey: data.apiKey });
+    process.stdout.write(`\n✅ Signed in as ${data.username}. API key saved to ${CONFIG_FILE}\n`);
+    return;
   }
-
-  const res = await fetch(`${API_BASE}/signup`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username }),
-  });
-
-  const body = await res.text();
-
-  if (!res.ok) {
-    die(stripErrorPrefix(body));
-  }
-
-  const { apiKey } = JSON.parse(body) as { username: string; apiKey: string };
-  writeConfig({ username, apiKey });
-
-  process.stdout.write(`Signed up as ${username}. API key saved to ${CONFIG_FILE}\n`);
 }
 
 async function cmdSearch(query: string): Promise<void> {
   const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup <username>");
+  if (!config) die("Not signed up. Run: pound signup");
 
   const res = await fetch(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, {
     headers: { "x-api-key": config.apiKey },
@@ -95,7 +113,7 @@ async function cmdSearch(query: string): Promise<void> {
 
 async function cmdGet(skillName: string): Promise<void> {
   const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup <username>");
+  if (!config) die("Not signed up. Run: pound signup");
 
   const res = await fetch(`${API_BASE}/skills/${skillName}`, {
     headers: { "x-api-key": config.apiKey },
@@ -109,7 +127,7 @@ async function cmdGet(skillName: string): Promise<void> {
 
 async function cmdUpload(filePath: string): Promise<void> {
   const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup <username>");
+  if (!config) die("Not signed up. Run: pound signup");
 
   const content = fs.readFileSync(filePath, "utf8");
   const slug = path.basename(filePath, ".md");
@@ -133,7 +151,7 @@ function printUsage(): void {
   process.stdout.write(
     [
       "Usage:",
-      "  pound signup <username>   Register and save your API key",
+      "  pound signup              Sign in with GitHub",
       "  pound search <query>      Search for skills by description",
       "  pound get <skill-name>    Fetch and activate a skill",
       "  pound upload <file.md>    Upload a skill to the marketplace",
@@ -145,7 +163,7 @@ function printUsage(): void {
 async function main(): Promise<void> {
   const [cmd, arg] = process.argv.slice(2);
 
-  if (cmd === "signup" && arg) return cmdSignup(arg);
+  if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && arg) return cmdSearch(arg);
   if (cmd === "get" && arg) return cmdGet(arg);
   if (cmd === "upload" && arg) return cmdUpload(arg);

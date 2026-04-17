@@ -3,7 +3,6 @@
 import fs from "fs";
 import path from "path";
 import os from "os";
-import readline from "readline";
 
 const API_BASE = "https://pound.sh";
 const CLAUDE_DIR = path.join(os.homedir(), ".claude");
@@ -13,10 +12,7 @@ const SKILL_SRC = path.join(__dirname, "..", "SKILL.md");
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
-const USERNAME_RE = /^[a-z-]{2,25}$/;
-
 function installSkill(): void {
-  if (fs.existsSync(SKILL_DEST)) return;
   fs.mkdirSync(path.dirname(SKILL_DEST), { recursive: true });
   fs.copyFileSync(SKILL_SRC, SKILL_DEST);
   console.log(`✅ Pound skill installed to ${SKILL_DEST}`);
@@ -50,65 +46,67 @@ function isRegistered(): boolean {
   }
 }
 
-function prompt(question: string): Promise<string> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise((resolve) => {
-    rl.question(question, (answer) => {
-      rl.close();
-      resolve(answer.trim());
-    });
-  });
-}
-
-async function signup(username: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/signup`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username }),
-  });
-
-  const body = await res.text();
-
-  if (!res.ok) {
-    const message = body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim();
-    throw new Error(message);
-  }
-
-  const { apiKey } = JSON.parse(body) as { username: string; apiKey: string };
-  fs.mkdirSync(CONFIG_DIR, { recursive: true });
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify({ username, apiKey }, null, 2));
-  console.log(`\n✅ Signed up as ${username}!`);
-  console.log(`🔑 API key saved to ${CONFIG_FILE}`);
-  console.log(`\n🚀 You're all set! Use #search or #get inside Claude Code to find and activate skills.`);
-}
-
 async function installSignup(): Promise<void> {
   if (isRegistered()) return;
 
   console.log("\n🎉 Welcome to Pound — the skill marketplace for Claude Code.");
-  console.log("👤 Pick a username to get started (lowercase letters and hyphens, 2–25 characters).\n");
+  console.log("🔐 Connect your GitHub account to get started.\n");
+
+  const startRes = await fetch(`${API_BASE}/signup/start`, { method: "POST" });
+  if (!startRes.ok) {
+    console.warn("⚠️  Could not reach Pound. Run `pound signup` later to sign in.");
+    return;
+  }
+
+  const { device_code, user_code, verification_uri, interval } = (await startRes.json()) as {
+    device_code: string;
+    user_code: string;
+    verification_uri: string;
+    interval: number;
+  };
+
+  console.log(`1. Open this URL:  ${verification_uri}`);
+  console.log(`2. Enter the code: ${user_code}\n`);
+  console.log("Waiting for you to authorize in the browser...");
+
+  const pollMs = Math.max(interval, 5) * 1000;
 
   while (true) {
-    const username = await prompt("Username: ");
+    await new Promise((r) => setTimeout(r, pollMs));
 
-    if (!USERNAME_RE.test(username)) {
-      console.log("Invalid username. Use lowercase letters and hyphens only, 2–25 characters.");
-      continue;
+    const res = await fetch(`${API_BASE}/signup/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ device_code }),
+    });
+
+    if (!res.ok) {
+      const msg = (await res.text()).replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim();
+      console.warn(`⚠️  Sign-in failed: ${msg}`);
+      console.log("Run `pound signup` to try again.");
+      return;
     }
 
-    try {
-      await signup(username);
-      break;
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (message.toLowerCase().includes("already exists")) {
-        console.log(`❌ "${username}" is taken. Try another.`);
-      } else {
-        console.warn(`Signup failed: ${message}`);
-        console.log("⚠️  You can sign up later by running: pound signup <username>");
-        break;
-      }
+    const data = (await res.json()) as { pending?: boolean; username?: string; apiKey?: string };
+
+    if (data.pending) continue;
+
+    if (!data.username || !data.apiKey) {
+      console.warn("⚠️  Unexpected response. Run `pound signup` to try again.");
+      return;
     }
+
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(
+      CONFIG_FILE,
+      JSON.stringify({ username: data.username, apiKey: data.apiKey }, null, 2)
+    );
+    console.log(`\n✅ Signed in as ${data.username}!`);
+    console.log(`🔑 API key saved to ${CONFIG_FILE}`);
+    console.log(
+      `\n🚀 You're all set! Use #search or #get inside Claude Code to find and activate skills.`
+    );
+    return;
   }
 }
 

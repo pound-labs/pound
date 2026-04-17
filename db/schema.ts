@@ -13,7 +13,7 @@ import { vector } from "drizzle-orm/pg-core";
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
-  ip: text("ip").notNull(),
+  githubId: text("github_id").unique(),
   apiKeyHash: text("api_key_hash").notNull().unique(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
