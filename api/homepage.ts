@@ -104,7 +104,7 @@ export function homepage(): Response {
     align-items: center;
     gap: 10px;
     padding: 8px 12px 8px 14px;
-    background: transparent;
+    background: var(--bg);
     border: 1px solid var(--ink-faint);
     border-radius: 999px;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -117,7 +117,7 @@ export function homepage(): Response {
 
   .install:hover {
     border-color: var(--ink);
-    background: rgba(26, 23, 18, 0.04);
+    background: color-mix(in srgb, var(--bg) 96%, var(--ink));
   }
 
   .install .dollar {
@@ -175,7 +175,7 @@ export function homepage(): Response {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-weight: 500;
     color: var(--ink);
-    z-index: 100;
+    z-index: 2;
     will-change: transform, opacity;
     animation: hash-fly 1.1s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
   }
