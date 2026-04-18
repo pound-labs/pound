@@ -177,14 +177,13 @@ export function homepage(): Response {
     color: var(--ink);
     z-index: 2;
     will-change: transform, opacity;
-    animation: hash-fly 1.1s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+    animation: hash-smoke var(--dur) ease-out forwards;
   }
 
-  @keyframes hash-fly {
-    0%   { transform: translate(0, 0) scale(0.7) rotate(0deg);  opacity: 0;   }
-    12%  { opacity: 1; }
-    40%  { transform: translate(var(--dx-mid), var(--dy-mid)) scale(1.15) rotate(var(--rot-mid)); opacity: 1; }
-    100% { transform: translate(var(--dx), var(--dy)) scale(0.5) rotate(var(--rot)); opacity: 0; }
+  @keyframes hash-smoke {
+    0%   { transform: translate(0, 0) scale(0.7);             opacity: 0;   }
+    8%   { opacity: var(--peak-opacity); }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; }
   }
 </style>
 </head>
@@ -209,33 +208,31 @@ export function homepage(): Response {
   const install = document.getElementById('install');
 
   function spawnHash(originRect) {
-    const count = 5 + Math.floor(Math.random() * 3);
+    const count = 6 + Math.floor(Math.random() * 3);
     const cx = originRect.left + originRect.width / 2;
     const cy = originRect.top + originRect.height / 2;
-    const sizes = [11, 13, 16, 20, 26];
 
     for (let i = 0; i < count; i++) {
       const el = document.createElement('span');
       el.className = 'hash-particle';
       el.textContent = '#';
 
-      const size = sizes[i % sizes.length];
+      const size = 10 + Math.random() * 10;
       el.style.fontSize = size + 'px';
 
-      // Spread horizontally, always travel upward
-      const spread = (Math.random() - 0.5) * 120;
-      const rise = 260 + Math.random() * 180;
-      const rot = (Math.random() - 0.5) * 60;
-      const delay = i * 55;
+      const spawnX = originRect.left + Math.random() * originRect.width;
+      const drift = (Math.random() - 0.5) * 30;
+      const rise = 140 + Math.random() * 100;
+      const dur = 1600 + Math.random() * 800;
+      const delay = i * 80 + Math.random() * 60;
+      const peakOpacity = 0.25 + Math.random() * 0.35;
 
-      el.style.setProperty('--dx', spread + 'px');
+      el.style.setProperty('--dx', drift + 'px');
       el.style.setProperty('--dy', -rise + 'px');
-      el.style.setProperty('--dx-mid', (spread * 0.45) + 'px');
-      el.style.setProperty('--dy-mid', (-rise * 0.5) + 'px');
-      el.style.setProperty('--rot', rot + 'deg');
-      el.style.setProperty('--rot-mid', (rot * 0.4) + 'deg');
+      el.style.setProperty('--dur', dur + 'ms');
+      el.style.setProperty('--peak-opacity', peakOpacity);
       el.style.animationDelay = delay + 'ms';
-      el.style.left = (cx - size * 0.35) + 'px';
+      el.style.left = (spawnX - size * 0.35) + 'px';
       el.style.top = (cy - size * 0.5) + 'px';
 
       document.body.appendChild(el);
