@@ -230,7 +230,7 @@ export function skillsPage(): Response {
   async function load() {
     const grid = document.getElementById('grid');
     try {
-      const res = await fetch('/api/skills/popular');
+      const res = await fetch('/internal/skills/popular');
       const data = await res.json();
       const list = data.skills || [];
       if (list.length === 0) {
