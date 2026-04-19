@@ -11,15 +11,15 @@ import { homepage } from "./api/homepage";
 const app = new Hono();
 
 app.get("/", () => homepage());
-app.post("/signup/start", (c) => signupStart(c.req.raw));
-app.post("/signup/complete", (c) => signupComplete(c.req.raw));
-app.get("/skills", (c) => skills(c.req.raw));
-app.get("/skills/mine", (c) => mine(c.req.raw));
+app.post("/api/signup/start", (c) => signupStart(c.req.raw));
+app.post("/api/signup/complete", (c) => signupComplete(c.req.raw));
+app.get("/api/skills", (c) => skills(c.req.raw));
+app.get("/api/skills/mine", (c) => mine(c.req.raw));
 // This middleware checks the Content-Length middleware and only throws if it exceeds the set limit. We have a check in the actual handler which uses zod, but that loads the whole payload into memory which might cause issue. revisit this later
 
 // Size limit = 24KB is around 8k tokens
-app.post("/skills/create", bodyLimit({ maxSize: 30 * 1024 }), (c) => createSkill(c.req.raw));
-app.get("/skills/*", (c) => skill(c.req.raw));
+app.post("/api/skills/create", bodyLimit({ maxSize: 30 * 1024 }), (c) => createSkill(c.req.raw));
+app.get("/api/skills/*", (c) => skill(c.req.raw));
 
 app.notFound((c) => {
   const { method } = c.req;
