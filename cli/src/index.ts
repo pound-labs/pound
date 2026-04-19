@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-const API_BASE = "https://pound.sh";
+const API_BASE = "https://pound.sh/api";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
@@ -28,14 +28,15 @@ function die(message: string): never {
   process.exit(1);
 }
 
-function stripErrorPrefix(body: string): string {
-  return body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim();
+function parseError(status: number, body: string): string {
+  const message = body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim() || body.trim();
+  return `${status}: ${message}`;
 }
 
 async function cmdSignup(): Promise<void> {
   const startRes = await fetch(`${API_BASE}/signup/start`, { method: "POST" });
   const startBody = await startRes.text();
-  if (!startRes.ok) die(stripErrorPrefix(startBody));
+  if (!startRes.ok) die(`Signup start failed — ${parseError(startRes.status, startBody)}`);
 
   const { device_code, user_code, verification_uri, interval } = JSON.parse(startBody) as {
     device_code: string;
@@ -61,7 +62,7 @@ async function cmdSignup(): Promise<void> {
     });
 
     const body = await res.text();
-    if (!res.ok) die(stripErrorPrefix(body));
+    if (!res.ok) die(`Signup failed — ${parseError(res.status, body)}`);
 
     const data = JSON.parse(body) as { pending?: boolean; username?: string; apiKey?: string };
 
@@ -84,7 +85,7 @@ async function cmdSearch(query: string): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(stripErrorPrefix(body));
+  if (!res.ok) die(`Search failed — ${parseError(res.status, body)}`);
 
   const { results } = JSON.parse(body) as {
     results: Array<{
@@ -120,7 +121,7 @@ async function cmdGet(skillName: string): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(stripErrorPrefix(body));
+  if (!res.ok) die(`Could not fetch skill "${skillName}" — ${parseError(res.status, body)}`);
 
   process.stdout.write(body);
 }
@@ -138,7 +139,7 @@ async function cmdAll(filter: string = "all"): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(stripErrorPrefix(body));
+  if (!res.ok) die(`Failed to list skills — ${parseError(res.status, body)}`);
 
   const { skills } = JSON.parse(body) as {
     skills: Array<{ slug: string; name: string; description: string | null; isPublic: boolean }>;
@@ -166,50 +167,53 @@ async function cmdAll(filter: string = "all"): Promise<void> {
   }
 }
 
-async function cmdUpload(filePath: string): Promise<void> {
+async function cmdUpload(filePath: string, args: string[]): Promise<void> {
   const config = readConfig();
   if (!config) die("Not signed up. Run: pound signup");
 
-  const content = fs.readFileSync(filePath, "utf8");
-  const slug = path.basename(filePath, ".md");
+  const isPublic = args.includes("--public") ? true : args.includes("--private") ? false : null;
+  if (isPublic === null) die("Specify --public or --private");
 
-  const res = await fetch(`${API_BASE}/skills`, {
+  const slugIdx = args.indexOf("--slug");
+  const slug = slugIdx !== -1 ? args[slugIdx + 1] : path.basename(filePath, ".md");
+
+  const content = fs.readFileSync(filePath, "utf8");
+
+  const res = await fetch(`${API_BASE}/skills/create`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": config.apiKey,
-    },
-    body: JSON.stringify({ slug, content }),
+    headers: { "Content-Type": "application/json", "x-api-key": config.apiKey },
+    body: JSON.stringify({ slug, content, isPublic }),
   });
 
   const body = await res.text();
-  if (!res.ok) die(stripErrorPrefix(body));
+  if (!res.ok) die(`Upload of "${slug}" failed — ${parseError(res.status, body)}`);
 
-  process.stdout.write(`Uploaded skill: ${config.username}/${slug}\n`);
+  process.stdout.write(`Uploaded: ${config.username}/${slug}\n`);
 }
 
 function printUsage(): void {
   process.stdout.write(
     [
       "Usage:",
-      "  pound signup              Sign in with GitHub",
-      "  pound search <query>      Search for skills by description",
-      "  pound get <skill-name>    Fetch and activate a skill",
-      "  pound upload <file.md>    Upload a skill to the marketplace",
-      "  pound all [public|private] List your skills",
+      "  pound signup                            Sign in with GitHub",
+      "  pound search <query>                    Search for skills",
+      "  pound get <skill-name>                  Fetch a skill by name",
+      "  pound all [public|private]              List your skills",
+      "  pound upload [file.md] --public|--private [--slug <slug>]",
+      "                                          Upload a skill (reads stdin if no file given)",
       "",
     ].join("\n")
   );
 }
 
 async function main(): Promise<void> {
-  const [cmd, arg] = process.argv.slice(2);
+  const [cmd, ...rest] = process.argv.slice(2);
 
   if (cmd === "signup") return cmdSignup();
-  if (cmd === "search" && arg) return cmdSearch(arg);
-  if (cmd === "get" && arg) return cmdGet(arg);
-  if (cmd === "upload" && arg) return cmdUpload(arg);
-  if (cmd === "all") return cmdAll(arg);
+  if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
+  if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
+  if (cmd === "all") return cmdAll(rest[0]);
+  if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
 
   printUsage();
   process.exit(cmd ? 1 : 0);
