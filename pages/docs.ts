@@ -1,0 +1,279 @@
+import { marked } from "marked";
+import { readFile } from "fs/promises";
+import { fileURLToPath } from "url";
+import path from "path";
+
+const DOCS_DIR = fileURLToPath(new URL("../docs", import.meta.url));
+
+const PAGES: Record<string, string> = {
+  "getting-started": "Getting Started",
+  "what-are-skills": "What Are Skills",
+  "how-to-use": "How to Use",
+  "api-reference": "API Reference",
+};
+
+const SHARED_HEAD = `
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+`;
+
+const SHARED_STYLES = `
+  :root {
+    --bg: #f4f0e8;
+    --ink: #1a1712;
+    --ink-soft: rgba(26, 23, 18, 0.55);
+    --ink-faint: rgba(26, 23, 18, 0.14);
+    --ink-ghost: rgba(26, 23, 18, 0.07);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  .corner {
+    position: fixed;
+    z-index: 3;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .corner.tl { top: 24px; left: 28px; display: flex; align-items: center; gap: 8px; }
+  .corner.tr { top: 24px; right: 28px; display: flex; align-items: center; gap: 18px; }
+
+  .corner a { color: inherit; text-decoration: none; transition: color 0.2s ease; }
+  .corner a:hover { color: var(--ink); }
+
+  .nav-dot {
+    width: 3px; height: 3px; border-radius: 50%;
+    background: var(--ink-faint); display: inline-block;
+  }
+
+  #pound-home {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    text-transform: none;
+    display: inline-block;
+  }
+
+  @keyframes el-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+`;
+
+const NAV = `
+<div class="corner tl">
+  <a href="/" id="pound-home">pound</a>
+</div>
+<div class="corner tr" style="animation: el-fade-in 0.2s ease both;">
+  <a href="/docs">docs</a>
+  <span class="nav-dot"></span>
+  <a href="/skills">skills</a>
+  <span class="nav-dot"></span>
+  <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
+</div>
+`;
+
+function docsLayout(activeSlug: string, bodyContent: string): string {
+  const sidebarLinks = Object.entries(PAGES)
+    .map(
+      ([slug, title]) =>
+        `<a href="/docs/${slug}"${activeSlug === slug ? ' class="active"' : ""}>${title}</a>`
+    )
+    .join("\n    ");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+${SHARED_HEAD}
+<title>pound — docs</title>
+<style>
+${SHARED_STYLES}
+
+  body {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    grid-row: 1 / -1;
+    padding: 80px 0 40px 28px;
+    border-right: 1px solid var(--ink-faint);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sidebar nav a {
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    padding: 6px 12px 6px 0;
+    border-radius: 6px;
+    transition: color 0.15s ease;
+    font-weight: 500;
+  }
+
+  .sidebar nav a:hover { color: var(--ink); }
+  .sidebar nav a.active { color: var(--ink); }
+
+  .content {
+    padding: 80px 60px 80px 52px;
+    max-width: 720px;
+  }
+
+  .content h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin-bottom: 20px;
+  }
+
+  .content h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 36px;
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+
+  .content h3 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin-top: 28px;
+    margin-bottom: 8px;
+  }
+
+  .content p {
+    font-size: 14px;
+    line-height: 1.75;
+    color: rgba(26, 23, 18, 0.8);
+    margin-bottom: 16px;
+  }
+
+  .content pre {
+    background: var(--ink-ghost);
+    border: 1px solid var(--ink-faint);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    margin-bottom: 20px;
+  }
+
+  .content code {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  .content p code {
+    background: var(--ink-ghost);
+    border: 1px solid var(--ink-faint);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  .content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    font-size: 13px;
+  }
+
+  .content th {
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 600;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ink-faint);
+  }
+
+  .content td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ink-ghost);
+    line-height: 1.5;
+    color: rgba(26, 23, 18, 0.8);
+  }
+
+  .content strong { font-weight: 600; color: var(--ink); }
+
+  .sidebar { animation: el-fade-in 0.2s ease both; }
+  .content { animation: el-fade-in 0.2s ease 0.05s both; }
+
+  @media (max-width: 640px) {
+    body { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .content { padding: 80px 24px 60px; }
+  }
+</style>
+</head>
+<body>
+${NAV}
+<div class="sidebar">
+  <div class="sidebar-label">Docs</div>
+  <nav>
+    ${sidebarLinks}
+  </nav>
+</div>
+<div class="content">
+  ${bodyContent}
+</div>
+</body>
+</html>`;
+}
+
+export async function docsPage(slug?: string): Promise<Response> {
+  const resolvedSlug = slug && PAGES[slug] ? slug : "getting-started";
+  const filePath = path.join(DOCS_DIR, `${resolvedSlug}.md`);
+
+  let markdown: string;
+  try {
+    markdown = await readFile(filePath, "utf-8");
+  } catch {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const html = docsLayout(resolvedSlug, await marked(markdown));
+  return new Response(html, {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
