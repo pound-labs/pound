@@ -24,9 +24,12 @@ app.get("/api/skills/*", (c) => skill(c.req.raw));
 app.notFound((c) => {
   const { method } = c.req;
   const { pathname } = new URL(c.req.url);
-  return c.text(`# 404 — ${method} ${pathname} is not a valid Pound endpoint\n`, 404, {
-    "Content-Type": "text/markdown; charset=utf-8",
-  });
+  if (pathname.startsWith("/api")) {
+    return c.text(`# 404 — ${method} ${pathname} is not a valid Pound endpoint\n`, 404, {
+      "Content-Type": "text/markdown; charset=utf-8",
+    });
+  }
+  return c.html(`<h1>404 — Not Found</h1>`, 404);
 });
 
 export default {
