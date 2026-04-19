@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { bodyLimit } from "./lib/middleware/body-limit";
+import { bodyLimit } from "hono/body-limit";
 import signupStart from "./api/signup/start/index";
 import signupComplete from "./api/signup/complete/index";
 import skill from "./api/skills/[slug]/index";
@@ -18,8 +18,16 @@ app.get("/skills/mine", (c) => mine(c.req.raw));
 // This middleware checks the Content-Length middleware and only throws if it exceeds the set limit. We have a check in the actual handler which uses zod, but that loads the whole payload into memory which might cause issue. revisit this later
 
 // Size limit = 24KB is around 8k tokens
-app.post("/skills/create", bodyLimit(30 * 1024), (c) => createSkill(c.req.raw));
+app.post("/skills/create", bodyLimit({ maxSize: 30 * 1024 }), (c) => createSkill(c.req.raw));
 app.get("/skills/*", (c) => skill(c.req.raw));
+
+app.notFound((c) => {
+  const { method } = c.req;
+  const { pathname } = new URL(c.req.url);
+  return c.text(`# 404 — ${method} ${pathname} is not a valid Pound endpoint\n`, 404, {
+    "Content-Type": "text/markdown; charset=utf-8",
+  });
+});
 
 export default {
   port: process.env.PORT ?? 3000,
