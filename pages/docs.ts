@@ -6,10 +6,12 @@ import path from "path";
 const DOCS_DIR = fileURLToPath(new URL("../docs", import.meta.url));
 
 const PAGES: Record<string, string> = {
-  "getting-started": "Getting Started",
-  "what-are-skills": "What Are Skills",
-  "how-to-use": "How to Use",
-  "api-reference": "API Reference",
+  "getting-started": "What is Pound?",
+  "installation": "Installation",
+  "how-to-use": "Commands",
+  "what-are-skills": "Creating Skills",
+  "api-reference": "Public vs Private",
+  "coming-soon": "Coming Soon",
 };
 
 const SHARED_HEAD = `
@@ -107,19 +109,17 @@ ${SHARED_STYLES}
 
   body {
     min-height: 100vh;
-    display: grid;
-    grid-template-columns: 220px 1fr;
-    grid-template-rows: auto 1fr;
   }
 
   .sidebar {
-    grid-row: 1 / -1;
-    padding: 80px 0 40px 28px;
-    border-right: 1px solid var(--ink-faint);
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    width: 220px;
     height: 100vh;
     overflow-y: auto;
+    padding: 80px 0 40px 28px;
+    border-right: 1px solid var(--ink-faint);
   }
 
   .sidebar-label {
@@ -151,8 +151,9 @@ ${SHARED_STYLES}
   .sidebar nav a.active { color: var(--ink); }
 
   .content {
-    padding: 80px 60px 80px 52px;
+    padding: 80px 60px 80px 60px;
     max-width: 720px;
+    margin: 0 auto;
   }
 
   .content h1 {
@@ -236,6 +237,43 @@ ${SHARED_STYLES}
 
   .content strong { font-weight: 600; color: var(--ink); }
 
+  .content pre {
+    position: relative;
+    z-index: 2;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    transition: color 0.15s ease;
+    line-height: 0;
+  }
+
+  .copy-btn:hover { color: var(--ink); }
+
+  .hash-particle {
+    position: fixed;
+    pointer-events: none;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 500;
+    color: var(--ink);
+    z-index: 1;
+    will-change: transform, opacity;
+    animation: hash-smoke var(--dur) ease-out forwards;
+  }
+
+  @keyframes hash-smoke {
+    0%   { transform: translate(0, 0) scale(0.7);                    opacity: 0; }
+    8%   { opacity: var(--peak-opacity); }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1);    opacity: 0; }
+  }
+
   .sidebar { animation: el-fade-in 0.2s ease both; }
   .content { animation: el-fade-in 0.2s ease 0.05s both; }
 
@@ -257,6 +295,54 @@ ${NAV}
 <div class="content">
   ${bodyContent}
 </div>
+<script>
+  function spawnHash(originRect) {
+    const count = 6 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'hash-particle';
+      el.textContent = '#';
+      const size = 10 + Math.random() * 10;
+      el.style.fontSize = size + 'px';
+      const spawnX = originRect.left + Math.random() * originRect.width;
+      const spawnY = originRect.top + originRect.height / 2;
+      const drift = (Math.random() - 0.5) * 30;
+      const rise = 140 + Math.random() * 100;
+      const dur = 1600 + Math.random() * 800;
+      const delay = i * 80 + Math.random() * 60;
+      const peakOpacity = 0.25 + Math.random() * 0.35;
+      el.style.setProperty('--dx', drift + 'px');
+      el.style.setProperty('--dy', -rise + 'px');
+      el.style.setProperty('--dur', dur + 'ms');
+      el.style.setProperty('--peak-opacity', peakOpacity);
+      el.style.animationDelay = delay + 'ms';
+      el.style.left = (spawnX - size * 0.35) + 'px';
+      el.style.top = (spawnY - size * 0.5) + 'px';
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  const copyIcon = '<svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>';
+  const checkIcon = '<svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M2.5 8L6 11.5L12.5 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  document.querySelectorAll('.content pre').forEach(pre => {
+    const btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.setAttribute('aria-label', 'Copy');
+    btn.innerHTML = copyIcon;
+    btn.addEventListener('click', async () => {
+      spawnHash(btn.getBoundingClientRect());
+      const code = pre.querySelector('code');
+      try {
+        await navigator.clipboard.writeText(code ? code.textContent : pre.textContent);
+        btn.innerHTML = checkIcon;
+        setTimeout(() => { btn.innerHTML = copyIcon; }, 1500);
+      } catch (e) {}
+    });
+    pre.appendChild(btn);
+  });
+</script>
 </body>
 </html>`;
 }

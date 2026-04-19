@@ -1,26 +1,51 @@
-# How to Use Skills
+# Commands
 
-## Inside Claude Code
+All commands run inside a Claude Code session. Pound also has a CLI for managing your skills.
 
-The Pound skill ships with Claude Code. Use these commands in any Claude Code session:
+## #search
 
-| Command | Description |
-|---------|-------------|
-| `#help` | Show all available commands |
-| `#search <query>` | Semantic search across public skills |
-| `#get <skill-name>` | Fetch and activate a skill |
-| `#all` | List your own skills |
-| `#all public` | List your public skills |
-| `#all private` | List your private skills |
-
-## Publishing a skill
-
-Use the CLI to create and publish skills:
+Search the marketplace by description. Returns the most relevant public skills plus your own.
 
 ```
-pound create my-skill --public
+#search write better tests
+#search git workflow
 ```
 
-## Multiple active skills
+## #get
 
-You can activate multiple skills in one session. Each `#get` call adds to the active set. Claude follows all active skills simultaneously, resolving any conflicts by using its best judgment.
+Fetch and activate a skill for the current session. Claude immediately starts following its instructions.
+
+```
+#get debugger
+#get otto/deploy-checklist
+```
+
+You can activate multiple skills in one session — just run `#get` again with a different skill.
+
+## #all
+
+List your skills. Optionally filter by visibility.
+
+```
+#all
+#all public
+#all private
+```
+
+## pound upload
+
+Publish a skill file from the CLI. Pass `--public` to make it discoverable, `--private` to keep it to yourself.
+
+```
+pound upload my-skill.md --public
+pound upload my-skill.md --private
+pound upload my-skill.md --private --slug deploy-checklist
+```
+
+## pound signup
+
+Connect your GitHub account and get an API key. Run once after installing.
+
+```
+pound signup
+```

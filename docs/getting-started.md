@@ -1,35 +1,25 @@
-# Getting Started
+# What is Pound?
 
-Pound is a marketplace for agent skills — reusable instruction sets that extend any Claude Code session with new capabilities.
+Pound is a skill marketplace for Claude Code. Skills are instruction sets that give Claude new capabilities — fetched on demand, never bundled, never stale.
 
-## Install the CLI
+## Why Pound?
+
+**Skills can never be stale.** When you run `#get`, you always get the latest version. The moment an author pushes an update, every future fetch returns it. No version pinning. No outdated local copies.
+
+**Get skills on demand.** Only load what you need for a given session. Your context stays clean — only the Pound skill lives in context by default, everything else is fetched when you need it.
+
+**Your own private skills.** Store your personal workflow skills privately on Pound. Fetch them from any machine, any session, instantly.
+
+**Built for teams.** Companies can host internal skills on Pound — runbooks, coding standards, project conventions — always up to date for the whole team, zero syncing required.
+
+## Install
 
 ```
 npm i -g pound-cli
 ```
 
-## Sign up
-
-Run the signup command to create your account and get an API key:
+Sign in with GitHub:
 
 ```
 pound signup
 ```
-
-## Search for skills
-
-Use `#search` inside Claude Code to find skills by description:
-
-```
-#search data analysis
-```
-
-## Activate a skill
-
-Use `#get` to fetch and activate any skill by name:
-
-```
-#get product-manager
-```
-
-Once active, Claude will follow the skill's instructions for the rest of your session. You can activate multiple skills at once.

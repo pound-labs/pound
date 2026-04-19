@@ -1,67 +1,44 @@
-# API Reference
+# Public vs Private Skills
 
-All API endpoints accept and return JSON unless otherwise noted. Authentication is via API key in the `Authorization` header.
+Every skill is either public or private. You choose when you upload.
 
-## Authentication
+## Public skills
 
-```
-Authorization: Bearer <your-api-key>
-```
+Visible to everyone. Discoverable via `#search`. Anyone can `#get` them by name.
 
-## Endpoints
-
-### GET /skills/popular
-
-Returns the top 20 public skills sorted by fetch count. No authentication required.
+Good for skills you want to share with the community — general-purpose tools, workflows, utilities.
 
 ```
-{
-  "skills": [
-    {
-      "slug": "username/skill-name",
-      "name": "Skill Name",
-      "username": "username",
-      "description": "Short description",
-      "fetchCount": 42
-    }
-  ]
-}
+pound upload code-reviewer.md --public
 ```
 
-### GET /skills?q=query
-
-Semantic search across public and your own skills. Requires authentication.
+Someone else can then run:
 
 ```
-{
-  "results": [
-    {
-      "slug": "username/skill-name",
-      "name": "Skill Name",
-      "username": "username",
-      "description": "Short description",
-      "similarity": 0.87
-    }
-  ]
-}
+#get otto/code-reviewer
 ```
 
-### GET /skills/:slug
+## Private skills
 
-Fetch a skill's content by slug. Returns raw Markdown. Requires authentication.
+Only you can fetch them. Not searchable. Require your API key to access.
 
-### GET /skills/mine
+Good for:
 
-List your own skills. Requires authentication. Optional `?filter=public|private`.
+- **Personal workflows** — your own coding style preferences, shortcuts, project conventions you don't want to share publicly
+- **Team-internal skills** — company runbooks, internal tooling docs, proprietary process instructions
+- **Drafts** — iterate privately, make public when it's ready
 
-### POST /skills/create
+```
+pound upload internal-deploy.md --private
+```
 
-Create a new skill. Requires authentication. Body: `{ slug, name, content, description, isPublic }`.
+Even though it's private, it's available from any machine the moment you upload it. No copying files around.
 
-### POST /signup/start
+## Namespacing
 
-Begin the signup flow. Returns a verification token.
+All skills live under your username: `username/skill-name`. When fetching, you can use the short form if it's unambiguous:
 
-### POST /signup/complete
-
-Complete signup and receive your API key.
+```
+#get deploy-checklist        ← your own private skill
+#get otto/deploy-checklist   ← explicit, works for any skill
+```

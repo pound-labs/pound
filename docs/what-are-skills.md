@@ -1,26 +1,49 @@
-# What Are Skills
+# Creating & Uploading Skills
 
-A skill is a Markdown file containing instructions for Claude. When activated, Claude follows those instructions in addition to your normal prompts.
+Skills are plain Markdown files. Write one, iterate on it locally, then upload it to Pound.
 
-## Structure
+## Writing a skill
 
-Skills are plain Markdown with an optional YAML frontmatter block:
+Create a `.md` file with instructions for Claude. Keep it focused — one skill, one job.
+
+```markdown
+---
+name: pr-reviewer
+description: Reviews pull requests for correctness, security, and style
+---
+
+When reviewing a PR, always check:
+- SQL safety (no raw string interpolation)
+- Auth on every new endpoint
+- No secrets in committed files
+
+Flag issues as blocking or non-blocking. Be direct.
+```
+
+## Iterating locally
+
+Test your skill before uploading. In Claude Code, you can load a local file directly:
 
 ```
----
-name: my-skill
-description: A short description of what this skill does
----
-
-## Instructions
-
-Tell Claude what to do, how to respond, what tools to use, etc.
+#get ./pr-reviewer.md
 ```
 
-## Visibility
+Tweak the instructions, reload, repeat until it behaves exactly how you want.
 
-Skills can be **public** (discoverable via `#search`) or **private** (only accessible to you). Private skills are only available to authenticated users who own them.
+## Uploading
 
-## Namespacing
+When it's ready, push it to Pound:
 
-Every skill lives under your username: `username/skill-name`. Public skills can be fetched by anyone using either the full namespaced form or just the slug if it's unambiguous.
+```
+pound upload pr-reviewer.md --public
+```
+
+Now anyone can activate it with `#get pr-reviewer`. If you update the file and re-upload, everyone gets the new version on their next `#get`.
+
+For a private skill:
+
+```
+pound upload deploy-checklist.md --private
+```
+
+Only you can fetch it. Available from any machine, any session.
