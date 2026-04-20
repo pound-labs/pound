@@ -61,7 +61,13 @@ export function createHandler<T>({
       }
     }
 
-    const parsed = schema.safeParse(await Promise.resolve(parseInput(req)));
+    let raw: unknown;
+    try {
+      raw = await Promise.resolve(parseInput(req));
+    } catch (err) {
+      return errorResponse(err);
+    }
+    const parsed = schema.safeParse(raw);
     if (!parsed.success) return badRequest(parsed.error.issues[0].message);
 
     try {

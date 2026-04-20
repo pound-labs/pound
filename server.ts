@@ -1,14 +1,15 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { homepage } from "./pages/homepage";
-import { docsPage } from "./pages/docs";
-import { skillsPage } from "./pages/skills";
+// import { docsPage } from "./pages/docs";
+// import { skillsPage } from "./pages/skills";
 import signupStart from "./api/signup/start/index";
 import signupComplete from "./api/signup/complete/index";
 import popular from "./api/skills/popular/index";
 import skills from "./api/skills/index";
 import mine from "./api/skills/mine/index";
 import createSkill from "./api/skills/create/index";
+import { SKILL_MAX_BYTES } from "./lib/constants";
 import skill from "./api/skills/[slug]/index";
 
 const app = new Hono();
@@ -21,7 +22,9 @@ app.get("/v1/skills/mine", (c) => mine(c.req.raw));
 // This middleware checks the Content-Length middleware and only throws if it exceeds the set limit.
 // We have a check in the actual handler which uses zod, but that loads the whole payload into
 // memory which might cause issue. revisit this later
-app.post("/v1/skills/create", bodyLimit({ maxSize: 30 * 1024 }), (c) => createSkill(c.req.raw));
+app.post("/v1/skills/create", bodyLimit({ maxSize: SKILL_MAX_BYTES }), (c) =>
+  createSkill(c.req.raw)
+);
 app.get("/v1/skills/*", (c) => skill(c.req.raw));
 
 // Internal API — used by the frontend only, no stability guarantees
@@ -29,9 +32,9 @@ app.get("/internal/skills/popular", (c) => popular(c.req.raw));
 
 // Pages — server-rendered HTML
 app.get("/", () => homepage());
-app.get("/docs", () => docsPage());
-app.get("/docs/:slug", (c) => docsPage(c.req.param("slug")));
-app.get("/skills", () => skillsPage());
+// app.get("/docs", () => docsPage());
+// app.get("/docs/:slug", (c) => docsPage(c.req.param("slug")));
+// app.get("/skills", () => skillsPage());
 
 app.notFound((c) => {
   const { method } = c.req;
