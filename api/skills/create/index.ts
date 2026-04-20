@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createHandler, HttpError } from "../../../lib/handler";
 import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
 import { RESERVED_SLUGS } from "../../../lib/reserved";
+import { SKILL_MAX_BYTES } from "../../../lib/constants";
 import { db } from "../../../db";
 import { skills } from "../../../db/schema";
 import { embed } from "../../../lib/embed";
@@ -11,8 +12,14 @@ const inputSchema = z.object({
     .string()
     .min(2)
     .max(60)
-    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug may only contain lowercase letters, numbers, and hyphens"),
-  content: z.string().min(1).max(24 * 1024, "Skill content exceeds the 24KB limit"),
+    .regex(
+      /^[a-z0-9]+(-[a-z0-9]+)*$/,
+      "Slug may only contain lowercase letters, numbers, and hyphens"
+    ),
+  content: z
+    .string()
+    .min(1)
+    .max(SKILL_MAX_BYTES, "Skill content exceeds the 24KB limit"),
   isPublic: z.boolean().default(false),
 });
 
@@ -42,7 +49,7 @@ export default createHandler({
     try {
       return await req.json();
     } catch {
-      return {};
+      throw new HttpError(400, "Request body must be valid JSON");
     }
   },
   handle: async ({ slug, content, isPublic }, req) => {

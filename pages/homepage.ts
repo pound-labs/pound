@@ -156,6 +156,14 @@ export function homepage(): Response {
   }
   .corner a:hover { color: var(--ink); }
 
+  .nav-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--ink-faint);
+    display: inline-block;
+  }
+
   .dot {
     width: 6px;
     height: 6px;
@@ -185,6 +193,7 @@ export function homepage(): Response {
     8%   { opacity: var(--peak-opacity); }
     100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; }
   }
+
 </style>
 </head>
 <body>
@@ -246,6 +255,7 @@ export function homepage(): Response {
       await navigator.clipboard.writeText('npm i pound-cli');
     } catch (e) {}
   });
+
 </script>
 
 </body>
@@ -256,9 +266,3 @@ export function homepage(): Response {
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
 }
-
-// <div class="corner tr">
-//   <a href="#docs">docs</a>
-//   <a href="#skills">skills</a>
-//   <a href="#github">github</a>
-// </div>
