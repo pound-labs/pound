@@ -300,18 +300,19 @@ export function skillsPage(): Response {
     flex-wrap: wrap;
   }
 
-  .modal-slug {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 12px;
+  .modal-uses {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--ink-soft);
+    font-weight: 500;
   }
 
   .modal-author {
     font-size: 12px;
     color: var(--ink-soft);
-    display: flex;
-    align-items: center;
-    gap: 5px;
+    margin-top: 6px;
+    margin-bottom: 14px;
   }
 
   .modal-author a {
@@ -520,10 +521,10 @@ export function skillsPage(): Response {
       const s = await res.json();
       body.innerHTML = \`
         <div class="modal-name">\${esc(s.name || slug)}</div>
+        <div class="modal-author">by <a href="https://github.com/\${esc(s.username)}" target="_blank" rel="noopener noreferrer">@\${esc(s.username)}</a></div>
         \${s.description ? \`<div class="modal-desc">\${esc(s.description)}</div>\` : ''}
         <div class="modal-meta">
-          <span class="modal-slug">#\${esc(fullSlug)}</span>
-          <span class="modal-author">by <a href="https://github.com/\${esc(s.username)}" target="_blank" rel="noopener noreferrer">@\${esc(s.username)}</a></span>
+          <span class="modal-uses">\${s.fetchCount} uses</span>
           <button class="modal-copy-btn" onclick="copy(this, '#\${esc(fullSlug)}')">#\${esc(fullSlug)}<svg class="copy-ic" viewBox="0 0 15 15" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></button>
         </div>
         <div class="modal-content-label">Skill file</div>
