@@ -104,7 +104,7 @@ async function installSignup(): Promise<void> {
     console.log(`\n✅ Signed in as ${data.username}!`);
     console.log(`🔑 API key saved to ${CONFIG_FILE}`);
     console.log(
-      `\n🚀 You're all set! Use #search or #get inside Claude Code to find and activate skills.`
+      `\n🚀 You're all set! Use #search or #<skill-name> inside Claude Code to find and activate skills.`
     );
     return;
   }
