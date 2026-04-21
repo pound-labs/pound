@@ -1,13 +1,11 @@
 # Coming Soon
 
-Skills today are Markdown instruction files. The next version of Pound goes further.
+Skills today are Markdown instruction files. Pound v2 goes further.
 
-## Scripts
+## The problem
 
-Publish executable scripts as skills. Fetch and run them directly in your session — no copy-pasting, no setup.
+Right now, there's no safe way to use a skill you didn't write yourself. Skills can ship with scripts or MCP configs that run with full access to your machine. People are losing data and getting hacked because of this, and there's no real fix yet.
 
-## MCP Servers
+## Sandboxed MCP Servers & Scripts
 
-Package and distribute MCP servers through Pound. The only service that can run them locally in an isolated, safe environment with zero configuration. No Docker knowledge required, no manual setup — just `#get` and go.
-
-This means any tool, any data source, any integration — available to any Claude Code session in seconds.
+Pound v2 lets skill authors bundle MCP servers and scripts directly with their skills — and runs them in a fully sandboxed environment with zero configuration. No Docker, no setup. Just `#<skill-name>` and go, completely safe.

@@ -47,6 +47,25 @@ Run `pound all [filter]` via Bash, where filter is `public`, `private`, or omitt
 
 ---
 
+### `#upload <file-path> [--slug <name>] [--public|--private]`
+
+Upload a local skill file to Pound.
+
+1. If neither `--public` nor `--private` was provided, ask:
+   > "Should this skill be public (anyone can find and use it) or private (only you)?"
+   Wait for the user's answer before continuing.
+
+2. Determine the slug: if `--slug` was provided use that, otherwise derive it from the filename (e.g. `my-skill.md` → `my-skill`). If no `--slug` was provided, ask:
+   > "I'll use `<slug>` as the skill name — does that work, or would you like a different name?"
+   Wait for confirmation or a new name before continuing.
+
+3. Run `pound upload <file-path> --slug <slug> --public|--private` via Bash.
+
+- If the command exits non-zero, show the error and stop.
+- On success, respond: "Uploaded as `<username>/<slug>`."
+
+---
+
 ### `#create`
 
 Start the skill creation flow.
@@ -55,6 +74,9 @@ Run `pound get ooootto/create-skill` via Bash and load the returned skill. Follo
 
 - If the command fails, retry up to 3 times before giving up.
 - If it still fails after 3 attempts, tell the user: "Could not load the skill creation flow. Please try again later." and stop — do not attempt to run the creation flow yourself or improvise.
+- Once the skill file has been created, propose a filename based on the skill's name or purpose. Ask the user:
+  > "I'll save this as `<proposed-name>.md` — does that work, or would you like a different name?"
+  Wait for confirmation or a new name before saving and uploading.
 
 ---
 

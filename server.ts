@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { homepage } from "./pages/homepage";
-// import { docsPage } from "./pages/docs";
-// import { skillsPage } from "./pages/skills";
+import { docsPage } from "./pages/docs";
+import { skillsPage } from "./pages/skills";
 import signupStart from "./api/signup/start/index";
 import signupComplete from "./api/signup/complete/index";
-// import popular from "./api/skills/popular/index";
+import popular from "./api/skills/popular/index";
 import skills from "./api/skills/index";
 import mine from "./api/skills/mine/index";
 import createSkill from "./api/skills/create/index";
@@ -28,13 +28,13 @@ app.post("/v1/skills/create", bodyLimit({ maxSize: SKILL_MAX_BYTES }), (c) =>
 app.get("/v1/skills/*", (c) => skill(c.req.raw));
 
 // Internal API — used by the frontend only, no stability guarantees
-// app.get("/internal/skills/popular", (c) => popular(c.req.raw));
+app.get("/internal/skills/popular", (c) => popular(c.req.raw));
 
 // Pages — server-rendered HTML
 app.get("/", () => homepage());
-// app.get("/docs", () => docsPage());
-// app.get("/docs/:slug", (c) => docsPage(c.req.param("slug")));
-// app.get("/skills", () => skillsPage());
+app.get("/docs", () => docsPage());
+app.get("/docs/:slug", (c) => docsPage(c.req.param("slug")));
+app.get("/skills", () => skillsPage());
 
 app.notFound((c) => {
   const { method } = c.req;

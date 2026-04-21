@@ -6,11 +6,11 @@ import path from "path";
 const DOCS_DIR = fileURLToPath(new URL("../docs", import.meta.url));
 
 const PAGES: Record<string, string> = {
-  "getting-started": "What is Pound?",
-  "installation": "Installation",
+  "quick-start": "Quickstart",
+  "getting-started": "Getting Started",
   "how-to-use": "Commands",
-  "what-are-skills": "Creating Skills",
-  "api-reference": "Public vs Private",
+  skills: "Skills",
+  cli: "CLI",
   "coming-soon": "Coming Soon",
 };
 
@@ -236,6 +236,56 @@ ${SHARED_STYLES}
   }
 
   .content strong { font-weight: 600; color: var(--ink); }
+
+  .content ul, .content ol {
+    padding-left: 22px;
+    margin-bottom: 16px;
+  }
+
+  .content li {
+    font-size: 14px;
+    line-height: 1.75;
+    color: rgba(26, 23, 18, 0.8);
+    margin-bottom: 4px;
+  }
+
+  .content ul:has(li > a) {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .content ul li:has(> a) {
+    list-style: none;
+    margin-bottom: 8px;
+  }
+
+  .content ul li:has(> a) > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    padding: 11px 16px;
+    border: 1px solid var(--ink-faint);
+    border-radius: 8px;
+    min-width: 200px;
+    transition: border-color 0.15s ease, background 0.15s ease, gap 0.15s ease;
+  }
+
+  .content ul li:has(> a) > a::after {
+    content: '→';
+    font-weight: 400;
+    color: var(--ink-soft);
+    margin-left: auto;
+    padding-left: 24px;
+  }
+
+  .content ul li:has(> a) > a:hover {
+    border-color: rgba(26, 23, 18, 0.3);
+    background: var(--ink-ghost);
+    gap: 14px;
+  }
 
   .content pre {
     position: relative;

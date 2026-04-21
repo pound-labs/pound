@@ -198,6 +198,14 @@ export function homepage(): Response {
 </head>
 <body>
 
+<div class="corner tr">
+  <a href="/docs">docs</a>
+  <span class="nav-dot"></span>
+  <a href="/skills">skills</a>
+  <span class="nav-dot"></span>
+  <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
+</div>
+
 <main id="main">
   <div class="mark">pound</div>
   <div class="tagline">marketplace for agent skills</div>
