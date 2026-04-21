@@ -335,9 +335,22 @@ export function skillsPage(): Response {
     cursor: pointer;
     transition: border-color 0.15s ease, color 0.15s ease;
     margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .modal-copy-btn:hover { border-color: var(--ink-soft); color: var(--ink); }
+
+  .modal-copy-btn .copy-ic {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    color: var(--ink-soft);
+    transition: color 0.15s ease;
+  }
+
+  .modal-copy-btn:hover .copy-ic { color: var(--ink); }
 
   .modal-content-label {
     font-size: 10px;
@@ -511,7 +524,7 @@ export function skillsPage(): Response {
         <div class="modal-meta">
           <span class="modal-slug">#\${esc(fullSlug)}</span>
           <span class="modal-author">by <a href="https://github.com/\${esc(s.username)}" target="_blank" rel="noopener noreferrer">@\${esc(s.username)}</a></span>
-          <button class="modal-copy-btn" onclick="copy(this, '#\${esc(fullSlug)}')">#\${esc(fullSlug)}</button>
+          <button class="modal-copy-btn" onclick="copy(this, '#\${esc(fullSlug)}')">#\${esc(fullSlug)}<svg class="copy-ic" viewBox="0 0 15 15" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg></button>
         </div>
         <div class="modal-content-label">Skill file</div>
         <div class="modal-content-box"><pre>\${esc(s.content)}</pre></div>
@@ -586,6 +599,13 @@ export function skillsPage(): Response {
     shield.style.background = 'var(--bg)';
     document.body.appendChild(shield);
     spawnHash(rect);
+    const icon = shield.querySelector('.copy-ic');
+    if (icon) {
+      icon.innerHTML = '<path d="M2.5 8L5.5 11.5L12.5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      setTimeout(() => {
+        icon.innerHTML = '<rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>';
+      }, 1500);
+    }
     setTimeout(() => shield.remove(), 2500);
   }
 

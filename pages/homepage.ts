@@ -257,11 +257,17 @@ export function homepage(): Response {
     }
   }
 
+  const copyIcon = '<rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>';
+  const checkIcon = '<path d="M2.5 8L5.5 11.5L12.5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+
   install.addEventListener('click', async () => {
     spawnHash(install.getBoundingClientRect());
     try {
       await navigator.clipboard.writeText('npm i pound-cli');
     } catch (e) {}
+    const ic = install.querySelector('.copy-ic');
+    ic.innerHTML = checkIcon;
+    setTimeout(() => { ic.innerHTML = copyIcon; }, 1500);
   });
 
 </script>
