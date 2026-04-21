@@ -464,7 +464,7 @@ export function skillsPage(): Response {
         \${s.description ? \`<div class="skill-desc">\${esc(s.description)}</div>\` : ''}
         <div class="skill-footer">
           <span class="skill-count">\${s.fetchCount} uses</span>
-          <button class="skill-copy" onclick="event.stopPropagation(); copy(this, '#get \${esc(s.slug)}')">#get \${esc(s.slug.split('/')[1] || s.slug)}</button>
+          <button class="skill-copy" onclick="event.stopPropagation(); copy(this, '#\${esc(s.slug)}')">#\${esc(s.slug)}</button>
         </div>
       </div>
     \`).join('');
@@ -511,7 +511,7 @@ export function skillsPage(): Response {
         <div class="modal-meta">
           <span class="modal-slug">#\${esc(fullSlug)}</span>
           <span class="modal-author">by <a href="https://github.com/\${esc(s.username)}" target="_blank" rel="noopener noreferrer">@\${esc(s.username)}</a></span>
-          <button class="modal-copy-btn" onclick="copy(this, '#get \${esc(fullSlug)}')">#get \${esc(slug)}</button>
+          <button class="modal-copy-btn" onclick="copy(this, '#\${esc(fullSlug)}')">#\${esc(fullSlug)}</button>
         </div>
         <div class="modal-content-label">Skill file</div>
         <div class="modal-content-box"><pre>\${esc(s.content)}</pre></div>
@@ -573,12 +573,17 @@ export function skillsPage(): Response {
   function copy(btn, text) {
     navigator.clipboard.writeText(text).catch(() => {});
     const rect = btn.getBoundingClientRect();
-    const cs = getComputedStyle(btn);
-    const shield = document.createElement('div');
-    shield.style.cssText = 'position:fixed;pointer-events:none;box-sizing:border-box;z-index:51;' +
-      'left:' + rect.left + 'px;top:' + rect.top + 'px;' +
-      'width:' + rect.width + 'px;height:' + rect.height + 'px;' +
-      'background:var(--bg);border:' + cs.border + ';border-radius:' + cs.borderRadius;
+    const shield = btn.cloneNode(true);
+    shield.style.position = 'fixed';
+    shield.style.zIndex = '51';
+    shield.style.pointerEvents = 'none';
+    shield.style.margin = '0';
+    shield.style.left = rect.left + 'px';
+    shield.style.top = rect.top + 'px';
+    shield.style.width = rect.width + 'px';
+    shield.style.height = rect.height + 'px';
+    shield.style.boxSizing = 'border-box';
+    shield.style.background = 'var(--bg)';
     document.body.appendChild(shield);
     spawnHash(rect);
     setTimeout(() => shield.remove(), 2500);
