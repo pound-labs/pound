@@ -6,6 +6,8 @@ import { skillsPage } from "./pages/skills";
 import signupStart from "./api/signup/start/index";
 import signupComplete from "./api/signup/complete/index";
 import popular from "./api/skills/popular/index";
+import searchSkills from "./api/skills/search/index";
+import skillDetail from "./api/skills/detail/index";
 import skills from "./api/skills/index";
 import mine from "./api/skills/mine/index";
 import createSkill from "./api/skills/create/index";
@@ -29,6 +31,8 @@ app.get("/v1/skills/*", (c) => skill(c.req.raw));
 
 // Internal API — used by the frontend only, no stability guarantees
 app.get("/internal/skills/popular", (c) => popular(c.req.raw));
+app.get("/internal/skills/search", (c) => searchSkills(c.req.raw));
+app.get("/internal/skills/detail", (c) => skillDetail(c.req.raw));
 
 // Pages — server-rendered HTML
 app.get("/", () => homepage());

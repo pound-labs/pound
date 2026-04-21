@@ -68,7 +68,7 @@ export function skillsPage(): Response {
   }
 
   .page-header {
-    margin-bottom: 48px;
+    margin-bottom: 32px;
   }
 
   .page-title {
@@ -84,6 +84,40 @@ export function skillsPage(): Response {
     letter-spacing: 0.02em;
   }
 
+  .search-wrap {
+    margin-bottom: 28px;
+    position: relative;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 42px;
+    background: var(--bg);
+    border: 1px solid var(--ink-faint);
+    border-radius: 8px;
+    padding: 0 14px 0 38px;
+    font-family: 'Figtree', system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s ease;
+    appearance: none;
+  }
+
+  .search-input::placeholder { color: var(--ink-soft); }
+  .search-input:focus { border-color: rgba(26, 23, 18, 0.35); }
+
+  .search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--ink-soft);
+    pointer-events: none;
+  }
+
   .skills-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -95,7 +129,7 @@ export function skillsPage(): Response {
     border: 1px solid var(--ink-faint);
     border-radius: 10px;
     padding: 18px 20px;
-    cursor: default;
+    cursor: pointer;
     transition: border-color 0.2s ease, background 0.2s ease;
   }
 
@@ -192,9 +226,175 @@ export function skillsPage(): Response {
     padding: 40px 0;
   }
 
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: rgba(26, 23, 18, 0.45);
+    backdrop-filter: blur(2px);
+    animation: el-fade-in 0.15s ease both;
+  }
+
+  .modal-backdrop.open { display: flex; align-items: flex-start; justify-content: center; padding: 60px 20px 40px; overflow-y: auto; }
+
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--ink-faint);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 680px;
+    padding: 32px;
+    position: relative;
+    animation: modal-in 0.18s ease both;
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--ink-faint);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .modal-close:hover { border-color: var(--ink-soft); color: var(--ink); }
+
+  .modal-name {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+    padding-right: 40px;
+  }
+
+  .modal-desc {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+
+  .modal-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--ink-faint);
+    flex-wrap: wrap;
+  }
+
+  .modal-slug {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .modal-author {
+    font-size: 12px;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .modal-author a {
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    border-bottom: 1px solid var(--ink-faint);
+    transition: border-color 0.15s ease;
+  }
+
+  .modal-author a:hover { border-color: var(--ink); }
+
+  .modal-copy-btn {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    background: var(--ink-ghost);
+    border: 1px solid var(--ink-faint);
+    border-radius: 5px;
+    padding: 4px 9px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+    margin-left: auto;
+  }
+
+  .modal-copy-btn:hover { border-color: var(--ink-soft); color: var(--ink); }
+
+  .modal-content-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .modal-content-box {
+    background: color-mix(in srgb, var(--bg) 90%, var(--ink));
+    border: 1px solid var(--ink-faint);
+    border-radius: 8px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    max-height: 440px;
+    overflow-y: auto;
+  }
+
+  .modal-content-box pre {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .modal-loading {
+    padding: 40px 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .hash-particle {
+    position: fixed;
+    pointer-events: none;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 500;
+    color: var(--ink);
+    z-index: 50;
+    will-change: transform, opacity;
+    animation: hash-smoke var(--dur) ease-out forwards;
+  }
+
+  @keyframes hash-smoke {
+    0%   { transform: translate(0, 0) scale(0.7);                    opacity: 0; }
+    8%   { opacity: var(--peak-opacity); }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1);    opacity: 0; }
+  }
+
   @media (max-width: 560px) {
     .page { padding-top: 80px; }
     .skills-grid { grid-template-columns: 1fr; }
+    .modal-backdrop.open { padding: 40px 12px 24px; }
+    .modal { padding: 24px 18px; }
   }
 </style>
 </head>
@@ -214,9 +414,18 @@ export function skillsPage(): Response {
 
 <div class="page">
   <div class="page-header">
-    <div class="page-title">Popular Skills</div>
-    <div class="page-subtitle">The most-used public skills in the marketplace</div>
+    <div class="page-title">Skills</div>
+    <div class="page-subtitle">Browse and discover public skills in the marketplace</div>
   </div>
+
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="6.5" cy="6.5" r="4.5"/>
+      <path d="M10.5 10.5L14 14" stroke-linecap="round"/>
+    </svg>
+    <input class="search-input" id="search" type="text" placeholder="Search skills…" autocomplete="off" spellcheck="false">
+  </div>
+
   <div class="skills-grid" id="grid">
     <div class="loading">
       <div class="hash-loader">
@@ -226,46 +435,156 @@ export function skillsPage(): Response {
   </div>
 </div>
 
+<!-- Detail modal -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modal-close" aria-label="Close">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
 <script>
-  async function load() {
-    const grid = document.getElementById('grid');
-    try {
-      const res = await fetch('/internal/skills/popular');
-      const data = await res.json();
-      const list = data.skills || [];
-      if (list.length === 0) {
-        grid.innerHTML = '<div class="empty">No public skills yet.</div>';
-        return;
-      }
-      grid.innerHTML = list.map(s => \`
-        <div class="skill-card">
-          <div class="skill-name">\${esc(s.name || s.slug)}</div>
-          <div class="skill-slug">#\${esc(s.slug)}</div>
-          \${s.description ? \`<div class="skill-desc">\${esc(s.description)}</div>\` : ''}
-          <div class="skill-footer">
-            <span class="skill-count">\${s.fetchCount} uses</span>
-            <button class="skill-copy" onclick="copy(this, '#get \${esc(s.slug)}')">#get \${esc(s.slug.split('/')[1] || s.slug)}</button>
-          </div>
-        </div>
-      \`).join('');
-    } catch (e) {
-      grid.innerHTML = '<div class="empty">Failed to load skills.</div>';
-    }
-  }
+  let currentQuery = '';
+  let debounceTimer = null;
 
   function esc(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
-  function copy(btn, text) {
-    navigator.clipboard.writeText(text).catch(() => {});
-    const orig = btn.textContent;
-    btn.textContent = 'copied';
-    setTimeout(() => btn.textContent = orig, 1200);
+  function renderCards(list) {
+    const grid = document.getElementById('grid');
+    if (list.length === 0) {
+      grid.innerHTML = '<div class="empty">No skills found.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(s => \`
+      <div class="skill-card" onclick="openSkill('\${esc(s.username)}', '\${esc(s.slug.split('/')[1] || s.slug)}', '\${esc(s.slug)}')">
+        <div class="skill-name">\${esc(s.name || s.slug)}</div>
+        <div class="skill-slug">#\${esc(s.slug)}</div>
+        \${s.description ? \`<div class="skill-desc">\${esc(s.description)}</div>\` : ''}
+        <div class="skill-footer">
+          <span class="skill-count">\${s.fetchCount} uses</span>
+          <button class="skill-copy" onclick="event.stopPropagation(); copy(this, '#get \${esc(s.slug)}')">#get \${esc(s.slug.split('/')[1] || s.slug)}</button>
+        </div>
+      </div>
+    \`).join('');
   }
 
-  load();
+  async function loadPopular() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '<div class="loading"><div class="hash-loader"><span>#</span><span>#</span><span>#</span><span>#</span><span>#</span></div></div>';
+    try {
+      const res = await fetch('/internal/skills/popular');
+      const data = await res.json();
+      renderCards(data.skills || []);
+    } catch (e) {
+      grid.innerHTML = '<div class="empty">Failed to load skills.</div>';
+    }
+  }
 
+  async function search(q) {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '<div class="loading"><div class="hash-loader"><span>#</span><span>#</span><span>#</span><span>#</span><span>#</span></div></div>';
+    try {
+      const res = await fetch('/internal/skills/search?q=' + encodeURIComponent(q));
+      const data = await res.json();
+      renderCards(data.skills || []);
+    } catch (e) {
+      grid.innerHTML = '<div class="empty">Search failed.</div>';
+    }
+  }
+
+  async function openSkill(username, slug, fullSlug) {
+    const backdrop = document.getElementById('modal-backdrop');
+    const body = document.getElementById('modal-body');
+    body.innerHTML = '<div class="modal-loading"><div class="hash-loader"><span>#</span><span>#</span><span>#</span><span>#</span><span>#</span></div></div>';
+    backdrop.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    try {
+      const res = await fetch(\`/internal/skills/detail?username=\${encodeURIComponent(username)}&slug=\${encodeURIComponent(slug)}\`);
+      if (!res.ok) throw new Error('Not found');
+      const s = await res.json();
+      body.innerHTML = \`
+        <div class="modal-name">\${esc(s.name || slug)}</div>
+        \${s.description ? \`<div class="modal-desc">\${esc(s.description)}</div>\` : ''}
+        <div class="modal-meta">
+          <span class="modal-slug">#\${esc(fullSlug)}</span>
+          <span class="modal-author">by <a href="https://github.com/\${esc(s.username)}" target="_blank" rel="noopener noreferrer">@\${esc(s.username)}</a></span>
+          <button class="modal-copy-btn" onclick="copy(this, '#get \${esc(fullSlug)}')">#get \${esc(slug)}</button>
+        </div>
+        <div class="modal-content-label">Skill file</div>
+        <div class="modal-content-box"><pre>\${esc(s.content)}</pre></div>
+      \`;
+    } catch (e) {
+      body.innerHTML = '<div class="empty">Failed to load skill details.</div>';
+    }
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('modal-backdrop')) closeModal();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  document.getElementById('search').addEventListener('input', (e) => {
+    const q = e.target.value.trim();
+    clearTimeout(debounceTimer);
+    if (q === currentQuery) return;
+    currentQuery = q;
+    if (!q) {
+      debounceTimer = setTimeout(loadPopular, 150);
+    } else {
+      debounceTimer = setTimeout(() => search(q), 300);
+    }
+  });
+
+  function spawnHash(rect) {
+    const count = 6 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'hash-particle';
+      el.textContent = '#';
+      const size = 10 + Math.random() * 10;
+      el.style.fontSize = size + 'px';
+      const spawnX = rect.left + Math.random() * rect.width;
+      const drift = (Math.random() - 0.5) * 30;
+      const rise = 140 + Math.random() * 100;
+      const dur = 1600 + Math.random() * 800;
+      const delay = i * 80 + Math.random() * 60;
+      const peakOpacity = 0.25 + Math.random() * 0.35;
+      el.style.setProperty('--dx', drift + 'px');
+      el.style.setProperty('--dy', -rise + 'px');
+      el.style.setProperty('--dur', dur + 'ms');
+      el.style.setProperty('--peak-opacity', peakOpacity);
+      el.style.animationDelay = delay + 'ms';
+      el.style.left = (spawnX - size * 0.35) + 'px';
+      el.style.top = (rect.top + rect.height / 2 - size * 0.5) + 'px';
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  function copy(btn, text) {
+    navigator.clipboard.writeText(text).catch(() => {});
+    const rect = btn.getBoundingClientRect();
+    const cs = getComputedStyle(btn);
+    const shield = document.createElement('div');
+    shield.style.cssText = 'position:fixed;pointer-events:none;box-sizing:border-box;z-index:51;' +
+      'left:' + rect.left + 'px;top:' + rect.top + 'px;' +
+      'width:' + rect.width + 'px;height:' + rect.height + 'px;' +
+      'background:var(--bg);border:' + cs.border + ';border-radius:' + cs.borderRadius;
+    document.body.appendChild(shield);
+    spawnHash(rect);
+    setTimeout(() => shield.remove(), 2500);
+  }
+
+  loadPopular();
 </script>
 
 </body>
