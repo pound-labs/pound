@@ -237,8 +237,8 @@ export function homepage(): Response {
       const size = 10 + Math.random() * 10;
       el.style.fontSize = size + 'px';
 
-      const spawnX = originRect.left + Math.random() * originRect.width;
-      const drift = (Math.random() - 0.5) * 30;
+      const spawnX = originRect.left + 6 + Math.random() * Math.max(0, originRect.width - 12);
+      const drift = (Math.random() - 0.5) * 12;
       const rise = 140 + Math.random() * 100;
       const dur = 1600 + Math.random() * 800;
       const delay = i * 80 + Math.random() * 60;
