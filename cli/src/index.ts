@@ -214,9 +214,10 @@ async function main(): Promise<void> {
   if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
   if (cmd === "all") return cmdAll(rest[0]);
   if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
+  if (!cmd || cmd === "--help" || cmd === "-h") { printUsage(); process.exit(0); }
 
   printUsage();
-  process.exit(cmd ? 1 : 0);
+  process.exit(1);
 }
 
 main().catch((err: unknown) => {
