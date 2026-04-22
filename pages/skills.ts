@@ -419,6 +419,8 @@ export function skillsPage(): Response {
 </div>
 
 <div class="corner tr" style="animation: el-fade-in 0.2s ease both;">
+  <a href="/docs/what-is-pound">what is pound?</a>
+  <span class="nav-dot"></span>
   <a href="/docs">docs</a>
   <span class="nav-dot"></span>
   <a href="/skills">skills</a>

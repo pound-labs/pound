@@ -199,6 +199,8 @@ export function homepage(): Response {
 <body>
 
 <div class="corner tr">
+  <a href="/docs/what-is-pound">what is pound?</a>
+  <span class="nav-dot"></span>
   <a href="/docs">docs</a>
   <span class="nav-dot"></span>
   <a href="/skills">skills</a>
@@ -208,7 +210,7 @@ export function homepage(): Response {
 
 <main id="main">
   <div class="mark">pound</div>
-  <div class="tagline">marketplace for agent skills</div>
+  <div class="tagline">registry for agent skills</div>
 </main>
 
 <button class="install" id="install" type="button" aria-label="Copy install command">

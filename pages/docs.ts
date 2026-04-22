@@ -6,6 +6,7 @@ import path from "path";
 const DOCS_DIR = fileURLToPath(new URL("../docs", import.meta.url));
 
 const PAGES: Record<string, string> = {
+  "what-is-pound": "What is pound?",
   "quick-start": "Quickstart",
   "getting-started": "Getting Started",
   "how-to-use": "Commands",
@@ -83,6 +84,8 @@ const NAV = `
   <a href="/" id="pound-home">pound</a>
 </div>
 <div class="corner tr" style="animation: el-fade-in 0.2s ease both;">
+  <a href="/docs/what-is-pound">what is pound?</a>
+  <span class="nav-dot"></span>
   <a href="/docs">docs</a>
   <span class="nav-dot"></span>
   <a href="/skills">skills</a>
@@ -352,11 +355,11 @@ ${NAV}
       const el = document.createElement('span');
       el.className = 'hash-particle';
       el.textContent = '#';
-      const size = 10 + Math.random() * 10;
+      const size = 9 + Math.random() * 5;
       el.style.fontSize = size + 'px';
-      const spawnX = originRect.left + Math.random() * originRect.width;
+      const spawnX = originRect.left + 6 + Math.random() * Math.max(0, originRect.width - 12);
       const spawnY = originRect.top + originRect.height / 2;
-      const drift = (Math.random() - 0.5) * 30;
+      const drift = (Math.random() - 0.5) * 12;
       const rise = 140 + Math.random() * 100;
       const dur = 1600 + Math.random() * 800;
       const delay = i * 80 + Math.random() * 60;
@@ -382,13 +385,27 @@ ${NAV}
     btn.setAttribute('aria-label', 'Copy');
     btn.innerHTML = copyIcon;
     btn.addEventListener('click', async () => {
-      spawnHash(btn.getBoundingClientRect());
+      const rect = btn.getBoundingClientRect();
+      const shield = btn.cloneNode(true);
+      shield.style.position = 'fixed';
+      shield.style.zIndex = '2';
+      shield.style.pointerEvents = 'none';
+      shield.style.margin = '0';
+      shield.style.left = rect.left + 'px';
+      shield.style.top = rect.top + 'px';
+      shield.style.width = rect.width + 'px';
+      shield.style.height = rect.height + 'px';
+      shield.style.boxSizing = 'border-box';
+      shield.style.background = 'color-mix(in srgb, var(--bg) 93%, var(--ink))';
+      document.body.appendChild(shield);
+      spawnHash(rect);
       const code = pre.querySelector('code');
       try {
         await navigator.clipboard.writeText(code ? code.textContent : pre.textContent);
-        btn.innerHTML = checkIcon;
-        setTimeout(() => { btn.innerHTML = copyIcon; }, 1500);
+        shield.innerHTML = checkIcon;
+        setTimeout(() => { shield.innerHTML = copyIcon; }, 1500);
       } catch (e) {}
+      setTimeout(() => shield.remove(), 2500);
     });
     pre.appendChild(btn);
   });
@@ -398,7 +415,7 @@ ${NAV}
 }
 
 export async function docsPage(slug?: string): Promise<Response> {
-  const resolvedSlug = slug && PAGES[slug] ? slug : "getting-started";
+  const resolvedSlug = slug && PAGES[slug] ? slug : "quick-start";
   const filePath = path.join(DOCS_DIR, `${resolvedSlug}.md`);
 
   let markdown: string;
