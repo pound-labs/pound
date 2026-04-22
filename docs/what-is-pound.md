@@ -1,32 +1,21 @@
 # What is pound?
 
-Pound is a skill registry for Claude Code. Skills are instruction sets that give Claude new capabilities — fetched on demand, always up to date.
+## The problem with skills today
 
-## How it works
+When you install a skill, it lives on your machine as a local file. Every Claude Code session loads it into your context — whether you need it or not. The more skills you have installed, the more bloat you carry around. That bloat costs you real money!
 
-You install the pound CLI once. After that, you can pull any public skill directly inside a Claude Code session using a `#` command:
+And when an author updates a skill? You have no idea. You're stuck on your local version and would have to manually update — which if we're honest no one does.
 
-```
-#code-reviewer
-```
+## How pound fixes this
 
-Claude fetches the skill and follows its instructions for the rest of the session. No copy-pasting prompts, no manual updates — the latest version is always retrieved automatically.
+With pound, you don't install anything. Skills are fetched on demand, only when you call them, only for that session. Nothing sitting in your context unused. No dead files piling up on your machine.
 
-## Skills
+And because skills are always fetched live, you're always on the latest version. The moment an author makes a change, you get it — automatically, instantly, no action needed on your end.
 
-A skill is a markdown file with a name and description in its frontmatter. Anyone can publish one. The best skills rise to the top by usage.
+## Creating your own skills
 
-```
-#search review pull requests
-```
+Pound has a built-in flow for creating and iterating on skills. You can reference files and folders from your project, test as you go, and publish to the registry when you're ready — all without leaving Claude Code.
 
-Or grab one from a specific author:
+## What's next
 
-```
-#frank/code-reviewer
-```
-
-## Next steps
-
-- [Quickstart](/docs/quick-start)
-- [Commands](/docs/how-to-use)
+- [Coming Soon](/docs/coming-soon)

@@ -1,12 +1,13 @@
 # Quickstart
 
-Open any Claude Code session and say:
+Install the CLI and sign in:
 
 ```
-install the pound skill through the npm package pound-cli
+npm i -g pound
+pound signup
 ```
 
-Follow the prompts to sign in with GitHub. That's all the setup you need.
+Follow the prompts to sign in with GitHub. That's all the setup you need. Then open any Claude Code session and you're ready to go.
 
 ## Find a skill
 
