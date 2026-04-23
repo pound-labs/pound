@@ -77,29 +77,8 @@ export function homepage(): Response {
     letter-spacing: -0.02em;
   }
 
-  .tagline {
-    font-size: 11px;
-    color: var(--ink-soft);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    font-weight: 500;
-    opacity: 0;
-    transform: translateY(-2px);
-    transition: opacity 0.6s ease 0.1s, transform 0.6s ease 0.1s;
-  }
 
-  main:hover .tagline {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  /* install chip anchored to bottom */
   .install {
-    position: fixed;
-    bottom: 28px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 3;
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -172,6 +151,37 @@ export function homepage(): Response {
     display: inline-block;
   }
 
+  .tab-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--ink-ghost);
+    border-radius: 999px;
+    padding: 3px;
+  }
+
+  .tab-switch button {
+    background: none;
+    border: none;
+    padding: 3px 10px;
+    font-family: 'Figtree', system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    line-height: 1;
+  }
+
+  .tab-switch button.active {
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
   @media (max-width: 560px) {
     .corner.tr { gap: 12px; font-size: 10px; }
     .corner.br { display: none; }
@@ -185,6 +195,7 @@ export function homepage(): Response {
     color: var(--ink);
     z-index: 2;
     will-change: transform, opacity;
+    z-index: 1;
     animation: hash-smoke var(--dur) ease-out forwards;
   }
 
@@ -198,6 +209,14 @@ export function homepage(): Response {
 </head>
 <body>
 
+<div class="corner tl">
+  <span class="dot"></span>
+  <div class="tab-switch">
+    <button class="active">human</button>
+    <button onclick="location.href='/AGENTS.md'">agents</button>
+  </div>
+</div>
+
 <div class="corner tr">
   <a href="/docs/what-is-pound">what is pound?</a>
   <span class="nav-dot"></span>
@@ -210,18 +229,16 @@ export function homepage(): Response {
 
 <main id="main">
   <div class="mark">pound</div>
-  <div class="tagline">registry for agent skills</div>
+  <button class="install" id="install" type="button" aria-label="Copy install command">
+    <span class="dollar">$</span>
+    <span class="label-text">npm i pound-cli</span>
+    <span class="copied-text">copied</span>
+    <svg class="copy-ic" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+      <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/>
+      <path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+    </svg>
+  </button>
 </main>
-
-<button class="install" id="install" type="button" aria-label="Copy install command">
-  <span class="dollar">$</span>
-  <span class="label-text">npm i pound-cli</span>
-  <span class="copied-text">copied</span>
-  <svg class="copy-ic" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-    <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/>
-    <path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
-  </svg>
-</button>
 
 <script>
   const install = document.getElementById('install');

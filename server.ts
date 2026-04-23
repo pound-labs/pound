@@ -1,3 +1,4 @@
+import { readFileSync } from "fs";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { homepage } from "./pages/homepage";
@@ -39,6 +40,9 @@ app.get("/", () => homepage());
 app.get("/docs", () => docsPage());
 app.get("/docs/:slug", (c) => docsPage(c.req.param("slug")));
 app.get("/skills", () => skillsPage());
+
+const agentsMd = readFileSync(new URL("./AGENTS.md", import.meta.url), "utf-8");
+app.get("/AGENTS.md", () => new Response(agentsMd, { headers: { "Content-Type": "text/plain; charset=utf-8" } }));
 
 app.notFound((c) => {
   const { method } = c.req;
