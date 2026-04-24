@@ -218,7 +218,7 @@ export function homepage(): Response {
 </div>
 
 <div class="corner tr">
-  <a href="/docs/what-is-pound">what is pound?</a>
+  <a href="/docs/what-is-pound"#what is pound?</a>
   <span class="nav-dot"></span>
   <a href="/docs">docs</a>
   <span class="nav-dot"></span>
