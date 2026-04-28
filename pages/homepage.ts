@@ -128,12 +128,73 @@ export function homepage(): Response {
   .corner.tr { top: 24px; right: 28px; display: flex; align-items: center; gap: 18px; }
   .corner.br { bottom: 28px; right: 28px; }
 
+  .corner.tr .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
   .corner a {
     color: inherit;
     text-decoration: none;
     transition: color 0.2s ease;
   }
   .corner a:hover { color: var(--ink); }
+
+  .menu-btn {
+    display: none;
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    border: 1px solid var(--ink-faint);
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--ink);
+    padding: 0;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .menu-btn:hover { border-color: var(--ink-soft); }
+  .menu-btn[aria-expanded="true"] {
+    border-color: var(--ink-soft);
+    background: var(--ink-ghost);
+  }
+
+  .menu-panel {
+    display: none;
+    position: fixed;
+    top: 70px;
+    right: 16px;
+    z-index: 4;
+    background: var(--bg);
+    border: 1px solid var(--ink-faint);
+    border-radius: 10px;
+    padding: 8px;
+    min-width: 200px;
+    box-shadow: 0 8px 24px rgba(26, 23, 18, 0.08);
+    flex-direction: column;
+    gap: 2px;
+    animation: menu-fade 0.15s ease both;
+  }
+  .menu-panel.open { display: flex; }
+  .menu-panel a {
+    font-size: 13px;
+    color: var(--ink);
+    text-decoration: none;
+    padding: 10px 14px;
+    border-radius: 6px;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+    transition: background 0.15s ease;
+  }
+  .menu-panel a:hover { background: var(--ink-ghost); }
+
+  @keyframes menu-fade {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
 
   .nav-dot {
     width: 3px;
@@ -182,9 +243,13 @@ export function homepage(): Response {
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
 
-  @media (max-width: 560px) {
-    .corner.tr { gap: 12px; font-size: 10px; }
+  @media (max-width: 720px) {
+    .corner.tl { display: none; }
+    .corner.tr { top: 16px; right: 16px; gap: 0; }
+    .corner.tr .nav-links { display: none; }
+    .menu-btn { display: inline-flex; }
     .corner.br { display: none; }
+    .mark { font-size: 38px; }
   }
 
   .hash-particle {
@@ -218,12 +283,26 @@ export function homepage(): Response {
 </div>
 
 <div class="corner tr">
+  <div class="nav-links">
+    <a href="/docs/what-is-pound">what is pound?</a>
+    <span class="nav-dot"></span>
+    <a href="/docs">docs</a>
+    <span class="nav-dot"></span>
+    <a href="/skills">skills</a>
+    <span class="nav-dot"></span>
+    <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
+  </div>
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false">
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+    </svg>
+  </button>
+</div>
+
+<div class="menu-panel" id="menu-panel" role="menu">
   <a href="/docs/what-is-pound">what is pound?</a>
-  <span class="nav-dot"></span>
   <a href="/docs">docs</a>
-  <span class="nav-dot"></span>
   <a href="/skills">skills</a>
-  <span class="nav-dot"></span>
   <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
 </div>
 
@@ -288,6 +367,22 @@ export function homepage(): Response {
     ic.innerHTML = checkIcon;
     setTimeout(() => { ic.innerHTML = copyIcon; }, 1500);
   });
+
+  const menuBtn = document.getElementById('menu-btn');
+  const menuPanel = document.getElementById('menu-panel');
+  function closeMenu() {
+    menuPanel.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = menuPanel.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e) => {
+    if (!menuPanel.contains(e.target) && !menuBtn.contains(e.target)) closeMenu();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
 </script>
 
