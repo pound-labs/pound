@@ -1,37 +1,10 @@
 #!/usr/bin/env node
 
-import fs from "fs";
-import path from "path";
-import os from "os";
+import { getApiBase, getConfigFile, readConfig, writeConfig, die, parseError } from "./config";
+import { cmdGet } from "./cmd-get";
+import { cmdUpload } from "./cmd-upload";
 
-const API_BASE = "https://pound.sh/v1";
-const CONFIG_DIR = path.join(os.homedir(), ".pound");
-const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
-
-type Config = { username: string; apiKey: string };
-
-function readConfig(): Config | null {
-  try {
-    return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")) as Config;
-  } catch {
-    return null;
-  }
-}
-
-function writeConfig(config: Config): void {
-  fs.mkdirSync(CONFIG_DIR, { recursive: true });
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
-}
-
-function die(message: string): never {
-  process.stderr.write(`error: ${message}\n`);
-  process.exit(1);
-}
-
-function parseError(status: number, body: string): string {
-  const message = body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim() || body.trim();
-  return `${status}: ${message}`;
-}
+const API_BASE = getApiBase();
 
 async function cmdSignup(): Promise<void> {
   const startRes = await fetch(`${API_BASE}/signup/start`, { method: "POST" });
@@ -71,7 +44,7 @@ async function cmdSignup(): Promise<void> {
     if (!data.username || !data.apiKey) die("Unexpected response from server");
 
     writeConfig({ username: data.username, apiKey: data.apiKey });
-    process.stdout.write(`\n✅ Signed in as ${data.username}. API key saved to ${CONFIG_FILE}\n`);
+    process.stdout.write(`\n✅ Signed in as ${data.username}. API key saved to ${getConfigFile()}\n`);
     return;
   }
 }
@@ -110,20 +83,6 @@ async function cmdSearch(query: string): Promise<void> {
     process.stdout.write(`   Similarity: ${skill.similarity?.toFixed(2) ?? "n/a"}\n`);
     process.stdout.write("\n");
   });
-}
-
-async function cmdGet(skillName: string): Promise<void> {
-  const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
-
-  const res = await fetch(`${API_BASE}/skills/${skillName}`, {
-    headers: { "x-api-key": config.apiKey },
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(`Could not fetch skill "${skillName}" — ${parseError(res.status, body)}`);
-
-  process.stdout.write(body);
 }
 
 async function cmdAll(filter: string = "all"): Promise<void> {
@@ -167,30 +126,6 @@ async function cmdAll(filter: string = "all"): Promise<void> {
   }
 }
 
-async function cmdUpload(filePath: string, args: string[]): Promise<void> {
-  const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
-
-  const isPublic = args.includes("--public") ? true : args.includes("--private") ? false : null;
-  if (isPublic === null) die("Specify --public or --private");
-
-  const slugIdx = args.indexOf("--slug");
-  const slug = slugIdx !== -1 ? args[slugIdx + 1] : path.basename(filePath, ".md");
-
-  const content = fs.readFileSync(filePath, "utf8");
-
-  const res = await fetch(`${API_BASE}/skills/create`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-api-key": config.apiKey },
-    body: JSON.stringify({ slug, content, isPublic }),
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(`Upload of "${slug}" failed — ${parseError(res.status, body)}`);
-
-  process.stdout.write(`Uploaded: ${config.username}/${slug}\n`);
-}
-
 function printUsage(): void {
   process.stdout.write(
     [
@@ -199,8 +134,8 @@ function printUsage(): void {
       "  pound search <query>                    Search for skills",
       "  pound get <skill-name>                  Fetch a skill by name",
       "  pound all [public|private]              List your skills",
-      "  pound upload [file.md] --public|--private [--slug <slug>]",
-      "                                          Upload a skill (reads stdin if no file given)",
+      "  pound upload <bundle.zip> --public|--private [--slug <slug>]",
+      "                                          Upload a skill ZIP bundle",
       "",
     ].join("\n")
   );
@@ -211,9 +146,31 @@ async function main(): Promise<void> {
 
   if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
-  if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
+  if (cmd === "get" && rest[0]) {
+    const config = readConfig();
+    if (!config) die("Not signed up. Run: pound signup");
+    try {
+      await cmdGet(rest[0], { apiBase: API_BASE, apiKey: config.apiKey });
+      return;
+    } catch (err) {
+      die(err instanceof Error ? err.message : String(err));
+    }
+  }
   if (cmd === "all") return cmdAll(rest[0]);
-  if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
+  if (cmd === "upload" && rest[0]) {
+    const config = readConfig();
+    if (!config) die("Not signed up. Run: pound signup");
+    try {
+      await cmdUpload(rest[0], rest.slice(1), {
+        apiBase: API_BASE,
+        apiKey: config.apiKey,
+        username: config.username,
+      });
+      return;
+    } catch (err) {
+      die(err instanceof Error ? err.message : String(err));
+    }
+  }
   if (!cmd || cmd === "--help" || cmd === "-h") { printUsage(); process.exit(0); }
 
   printUsage();

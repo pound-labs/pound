@@ -47,24 +47,26 @@ Run `pound all [filter]` via Bash, where filter is `public`, `private`, or omitt
 
 ---
 
-### `#upload <file-path> [--slug <name>] [--public|--private]`
+### `#upload <path> [--slug <name>] [--public|--private]`
 
-Upload a local skill file to Pound.
+Upload a skill to Pound. `<path>` can be a `.md` file, a `.zip` file, or a directory.
 
-1. If neither `--public` nor `--private` was provided, ask:
+**Step 1 — create the ZIP** (always, regardless of input type):
+- If `<path>` is a `.md` file: create a ZIP containing that file renamed to `SKILL.md` at the root.
+- If `<path>` is a directory: ZIP the directory contents, ensuring `SKILL.md` is at the root.
+- If `<path>` is already a `.zip` file: use it as-is (Claude should verify it contains `SKILL.md` at the root before uploading).
+- Save the ZIP to a temporary file.
 
-   > "Should this skill be public (anyone can find and use it) or private (only you)?"
-   > Wait for the user's answer before continuing.
+**Step 2 — confirm visibility and slug** (same as before):
+1. If neither `--public` nor `--private` was provided, ask the user.
+2. Confirm the slug (derived from filename/dirname or `--slug`).
 
-2. Determine the slug: if `--slug` was provided use that, otherwise derive it from the filename (e.g. `my-skill.md` → `my-skill`). If no `--slug` was provided, ask:
+**Step 3 — upload**:
+Run `pound upload <zip-path> --slug <slug> --public|--private` via Bash.
 
-   > "I'll use `<slug>` as the skill name — does that work, or would you like a different name?"
-   > Wait for confirmation or a new name before continuing.
-
-3. Run `pound upload <file-path> --slug <slug> --public|--private` via Bash.
-
-- If the command exits non-zero, show the error and stop.
 - On success, respond: "Uploaded as `<username>/<slug>`."
+- On failure, show the error and stop.
+- Delete the temporary ZIP file after upload (success or failure).
 
 ---
 

@@ -5,6 +5,7 @@ import { usernameSchema } from "../../../lib";
 import { db } from "../../../db";
 import { skills, users } from "../../../db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
+import { isZip, wrapPlaintextAsZip } from "../../../lib/bundle";
 
 const slugSchema = z
   .string()
@@ -16,6 +17,14 @@ const inputSchema = z.union([
   z.object({ type: z.literal("namespaced"), username: usernameSchema, slug: slugSchema }),
   z.object({ type: z.literal("plain"), slug: slugSchema }),
 ]);
+
+function toBuffer(value: Buffer | Uint8Array | string | null | undefined): Buffer | null {
+  if (value === null || value === undefined) return null;
+  if (Buffer.isBuffer(value)) return value;
+  if (value instanceof Uint8Array) return Buffer.from(value);
+  if (typeof value === "string") return Buffer.from(value, "binary");
+  return null;
+}
 
 export default createHandler({
   method: "GET",
@@ -46,7 +55,6 @@ export default createHandler({
         .limit(1);
       skill = row?.skill;
     } else {
-      // 1. User's own skill (public or private) takes priority
       const [own] = await db
         .select({ skill: skills })
         .from(skills)
@@ -56,7 +64,6 @@ export default createHandler({
       if (own) {
         skill = own.skill;
       } else {
-        // 2. Highest-fetch public skill as fallback
         const [pub] = await db
           .select({ skill: skills })
           .from(skills)
@@ -75,12 +82,28 @@ export default createHandler({
       );
     }
 
-    // Fire-and-forget — don't block the response on an analytics write
+    let bundle = toBuffer(skill.bundle);
+    if (!bundle || !isZip(bundle)) {
+      const plaintext = (skill as { content?: string | null }).content ?? "";
+      bundle = wrapPlaintextAsZip(plaintext);
+      // Lazy migration: re-store as ZIP
+      db.update(skills)
+        .set({ bundle, content: null })
+        .where(eq(skills.id, skill.id))
+        .catch(() => {});
+    }
+
     db.update(skills)
       .set({ fetchCount: sql`${skills.fetchCount} + 1` })
       .where(eq(skills.id, skill.id))
       .catch(() => {});
 
-    return skill.content;
+    return new Response(new Blob([new Uint8Array(bundle)], { type: "application/zip" }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/zip",
+        "Content-Length": String(bundle.byteLength),
+      },
+    });
   },
 });
