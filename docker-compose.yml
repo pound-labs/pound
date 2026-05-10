@@ -6,6 +6,13 @@ services:
     expose:
       - "3000"
 
+  app-staging:
+    build: ../pound-staging
+    env_file: ../pound-staging/.env
+    restart: unless-stopped
+    expose:
+      - "3000"
+
   nginx:
     image: nginx:alpine
     ports:
