@@ -17,4 +17,6 @@ jobs:
             set -e
             cd ~/pound
             git pull
-            docker-compose up --build -d app nginx
+            docker-compose build app
+            docker-compose run --rm app bun run db:migrate
+            docker-compose up -d app nginx

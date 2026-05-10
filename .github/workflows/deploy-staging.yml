@@ -18,4 +18,6 @@ jobs:
             cd ~/pound-staging
             git pull
             cd ~/pound
-            docker-compose up --build -d app-staging
+            docker-compose build app-staging
+            docker-compose run --rm app-staging bun run db:migrate
+            docker-compose up -d app-staging
