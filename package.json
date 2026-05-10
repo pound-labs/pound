@@ -22,7 +22,7 @@
     "dev": "bun --watch server.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:migrate": "bun scripts/migrate.ts",
+    "db:migrate": "drizzle-kit migrate",
     "db:seed": "bun --env-file=.env db/seed.ts",
     "db:backfill": "bun --env-file=.env scripts/backfill-embeddings.ts"
   },
