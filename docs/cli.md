@@ -22,12 +22,12 @@ pound upload my-skill.md --private --slug code-reviewer
 
 ## pound list
 
-List your skills. Accepts an optional filter. Requires GitHub sign-in.
+Browse skills three ways:
 
 ```
-pound list
-pound list public
-pound list private
+pound list                  # top 10 most popular skills
+pound list mine             # your own skills (requires GitHub sign-in)
+pound list <username>       # public skills of any user
 ```
 
 ## pound search

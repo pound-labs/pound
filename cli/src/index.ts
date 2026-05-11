@@ -38,7 +38,7 @@ async function ensureConfig(): Promise<Config> {
   const existing = readConfig();
   if (existing) return existing;
 
-  const res = await fetch(`${API_BASE}/signup/anonymous`, { method: "POST" });
+  const res = await apiFetch(`${API_BASE}/signup/anonymous`, { method: "POST" });
   const body = await res.text();
   if (!res.ok) die(`Could not create anonymous account — ${parseError(res.status, body)}`);
 
@@ -113,9 +113,11 @@ function maybePrintUpdateNotice(): void {
   if (cmpVersion(CLI_VERSION, latestVersionSeen) >= 0) return;
   process.stderr.write(
     `\n┌─────────────────────────────────────────────────┐\n` +
-    `│  Update available: ${CLI_VERSION} → ${latestVersionSeen}`.padEnd(50) + `│\n` +
-    `│  Run: npm i -g pound-cli`.padEnd(50) + `│\n` +
-    `└─────────────────────────────────────────────────┘\n`
+      `│  Update available: ${CLI_VERSION} → ${latestVersionSeen}`.padEnd(50) +
+      `│\n` +
+      `│  Run: npm i -g pound-cli`.padEnd(50) +
+      `│\n` +
+      `└─────────────────────────────────────────────────┘\n`
   );
 }
 
@@ -226,15 +228,11 @@ async function cmdGet(skillName: string): Promise<void> {
   process.stdout.write(body);
 }
 
-async function cmdList(filter: string = "all"): Promise<void> {
+async function cmdListMine(): Promise<void> {
   const config = readConfig();
   requireGitHubConfig(config);
 
-  if (!["all", "public", "private"].includes(filter)) {
-    die(`Invalid filter "${filter}". Use: all, public, private`);
-  }
-
-  const res = await apiFetch(`${API_BASE}/skills/mine?filter=${filter}`, {
+  const res = await apiFetch(`${API_BASE}/skills/mine`, {
     headers: { "x-api-key": config.apiKey },
   });
 
@@ -251,7 +249,7 @@ async function cmdList(filter: string = "all"): Promise<void> {
   }
 
   const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
-  const W = { name: 24, slug: 28, visibility: 8, desc: 40 };
+  const W = { name: 24, slug: 28, visibility: 10, desc: 40 };
 
   process.stdout.write(
     `${col("Name", W.name)}  ${col("Slug", W.slug)}  ${col("Visibility", W.visibility)}  Description\n`
@@ -265,6 +263,80 @@ async function cmdList(filter: string = "all"): Promise<void> {
       `${col(skill.name, W.name)}  ${col(`${config.username}/${skill.slug}`, W.slug)}  ${col(skill.isPublic ? "public" : "private", W.visibility)}  ${skill.description ?? ""}\n`
     );
   }
+}
+
+async function cmdListUser(username: string): Promise<void> {
+  const config = await ensureConfig();
+
+  const res = await apiFetch(`${API_BASE}/skills/user?username=${encodeURIComponent(username)}`, {
+    headers: { "x-api-key": config.apiKey },
+  });
+
+  const body = await res.text();
+  if (!res.ok) die(`Failed to list skills for "${username}" — ${parseError(res.status, body)}`);
+
+  const { skills } = JSON.parse(body) as {
+    skills: Array<{ slug: string; name: string; description: string | null }>;
+  };
+
+  if (skills.length === 0) {
+    process.stdout.write(`No public skills found for ${username}.\n`);
+    return;
+  }
+
+  const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
+  const W = { name: 24, slug: 32, desc: 40 };
+
+  process.stdout.write(`${col("Name", W.name)}  ${col("Slug", W.slug)}  Description\n`);
+  process.stdout.write(`${"-".repeat(W.name)}  ${"-".repeat(W.slug)}  ${"-".repeat(W.desc)}\n`);
+
+  for (const skill of skills) {
+    process.stdout.write(
+      `${col(skill.name, W.name)}  ${col(skill.slug, W.slug)}  ${skill.description ?? ""}\n`
+    );
+  }
+}
+
+async function cmdListPopular(): Promise<void> {
+  const config = await ensureConfig();
+
+  const res = await apiFetch(`${API_BASE}/skills/popular`, {
+    headers: { "x-api-key": config.apiKey },
+  });
+
+  const body = await res.text();
+  if (!res.ok) die(`Failed to fetch popular skills — ${parseError(res.status, body)}`);
+
+  const { skills } = JSON.parse(body) as {
+    skills: Array<{
+      slug: string;
+      name: string;
+      username: string;
+      description: string | null;
+      fetchCount: number;
+    }>;
+  };
+
+  if (skills.length === 0) {
+    process.stdout.write("No skills found.\n");
+    return;
+  }
+
+  const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
+  const W = { rank: 3, name: 24, slug: 32, desc: 36 };
+
+  process.stdout.write(
+    `${col("#", W.rank)}  ${col("Name", W.name)}  ${col("Slug", W.slug)}  Description\n`
+  );
+  process.stdout.write(
+    `${"-".repeat(W.rank)}  ${"-".repeat(W.name)}  ${"-".repeat(W.slug)}  ${"-".repeat(W.desc)}\n`
+  );
+
+  skills.forEach((skill, i) => {
+    process.stdout.write(
+      `${col(String(i + 1), W.rank)}  ${col(skill.name, W.name)}  ${col(skill.slug, W.slug)}  ${skill.description ?? ""}\n`
+    );
+  });
 }
 
 async function cmdUpload(filePath: string, args: string[]): Promise<void> {
@@ -298,7 +370,9 @@ function printUsage(): void {
       "  pound signup                            Link your GitHub account (required for uploads and private skills)",
       "  pound search <query>                    Search for skills",
       "  pound get <skill-name>                  Fetch and activate a skill",
-      "  pound list [public|private]             List your skills",
+      "  pound list                              Show top 10 most popular skills",
+      "  pound list mine                         List your own skills",
+      "  pound list <username>                   List public skills of a user",
       "  pound upload [file.md] --public|--private [--slug <slug>]",
       "                                          Upload a skill",
       "",
@@ -316,7 +390,11 @@ async function main(): Promise<void> {
   if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
   if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
-  if (cmd === "list") return cmdList(rest[0]);
+  if (cmd === "list") {
+    if (!rest[0]) return cmdListPopular();
+    if (rest[0] === "mine") return cmdListMine();
+    return cmdListUser(rest[0]);
+  }
   if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
   if (!cmd || cmd === "--help" || cmd === "-h") {
     printUsage();

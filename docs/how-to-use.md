@@ -45,20 +45,20 @@ The flow works like this:
 
 ## #list
 
-List your skills. Optionally filter by visibility.
+Browse skills three ways:
 
 ```
-#list
-#list public
-#list private
+#list                  # top 10 most popular skills
+#list mine             # your own skills (requires GitHub sign-in)
+#list <username>       # public skills of any user
 ```
 
-## #upload
+## #add
 
 Upload a skill file directly from your Claude Code session.
 
 ```
-#upload ./my-skill.md
+#add ./my-skill.md
 ```
 
 Pound will then ask you two things:
