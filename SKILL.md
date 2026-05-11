@@ -1,6 +1,6 @@
 ---
 name: pound
-description: "TRIGGER on any #prefixed message: #help, #search <query>, #all, #create, #upload, or #<skill-name> to activate/publish skills on the Pound marketplace."
+description: "TRIGGER on any #prefixed message: #help, #search <query>, #list, #create, #upload, or #<skill-name> to activate/publish skills on the Pound marketplace."
 ---
 
 ## Commands
@@ -15,8 +15,9 @@ Respond with:
 >
 > - `#help` — show this help
 > - `#search <query>` — search for skills by description
-> - `#all [public|private]` — list your skills
-> - `#create` — create and upload a new skill
+> - `#list [public|private]` — list your skills (requires GitHub sign-in)
+> - `#upload <file-path>` — upload a local skill file (requires GitHub sign-in)
+> - `#create` — create and upload a new skill (requires GitHub sign-in)
 > - `#<skill-name>` — activate a skill (e.g. `#product-manager`)
 > - `#<username>/<skill-name>` — activate a skill from a specific user (e.g. `#frank/search`)
 
@@ -34,16 +35,17 @@ Run `pound search <query>` via Bash.
 
 ---
 
-### `#all [public|private]`
+### `#list [public|private]`
 
 List the user's own skills. Accepts an optional filter: `public`, `private`, or nothing (all).
 
 If no filter is given, show the user all their skills.
 
-Run `pound all [filter]` via Bash, where filter is `public`, `private`, or omitted.
+Run `pound list [filter]` via Bash, where filter is `public`, `private`, or omitted.
 
 - On success, the command prints a table of skills with Name, Slug, Visibility, and Description columns. Display it as-is.
-- If the command exits non-zero, show the error and stop.
+- If the command exits non-zero with a message about GitHub sign-in, tell the user: "This command requires a GitHub account. Run `pound signup` in your terminal to link your GitHub and unlock uploads and private skills."
+- If the command exits non-zero for any other reason, show the error and stop.
 
 ---
 
@@ -63,7 +65,8 @@ Upload a local skill file to Pound.
 
 3. Run `pound upload <file-path> --slug <slug> --public|--private` via Bash.
 
-- If the command exits non-zero, show the error and stop.
+- If the command exits non-zero with a message about GitHub sign-in, tell the user: "To upload a skill you need to signup with Github. Run `pound signup` in your terminal to link your GitHub."
+- If the command exits non-zero for any other reason, show the error and stop.
 - On success, respond: "Uploaded as `<username>/<slug>`."
 
 ---
@@ -72,7 +75,7 @@ Upload a local skill file to Pound.
 
 Start the skill creation flow.
 
-Run `pound get ooootto/create-skill` via Bash and load the returned skill. Follow its instructions exactly.
+Run `pound get create` via Bash and load the returned skill. Follow its instructions exactly.
 
 - If the command fails, retry up to 3 times before giving up.
 - If it still fails after 3 attempts, tell the user: "Could not load the skill creation flow. Please try again later." and stop — do not attempt to run the creation flow yourself or improvise.
@@ -86,7 +89,7 @@ Run `pound get ooootto/create-skill` via Bash and load the returned skill. Follo
 
 Activate a skill. Any `#` trigger that is not a reserved command above is treated as a skill invocation.
 
-Reserved keywords that are never treated as skill lookups: `help`, `search`, `all`, `create`, `upload`, `signup`.
+Reserved keywords that are never treated as skill lookups: `help`, `search`, `list`, `create`, `upload`, `signup`, `get`.
 
 **Plain** (`#product-manager`): run `pound get product-manager` via Bash.
 **Namespaced** (`#frank/search`): run `pound get frank/search` via Bash.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createHandler, HttpError } from "../../../lib/handler";
-import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
+import { requireGitHubAuth, getAuthUser } from "../../../lib/middleware/auth";
 import { RESERVED_SLUGS } from "../../../lib/reserved";
 import { SKILL_MAX_BYTES } from "../../../lib/constants";
 import { db } from "../../../db";
@@ -35,17 +35,11 @@ function parseFrontmatter(content: string): { name?: string; description?: strin
 
 export default createHandler({
   method: "POST",
-  middleware: [
-    async (req) => {
-      const ct = req.headers.get("content-type") ?? "";
-      if (!ct.includes("application/json")) {
-        throw new HttpError(415, "Content-Type must be application/json");
-      }
-    },
-    requireAuth,
-  ],
+  middleware: [requireGitHubAuth],
   schema: inputSchema,
   parseInput: async (req) => {
+    const ct = req.headers.get("content-type") ?? "";
+    if (!ct.includes("application/json")) throw new HttpError(415, "Content-Type must be application/json");
     try {
       return await req.json();
     } catch {

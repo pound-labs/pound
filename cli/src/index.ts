@@ -3,7 +3,6 @@
 import fs from "fs";
 import path from "path";
 import os from "os";
-
 const API_BASE = "https://pound.sh/v1";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
@@ -18,7 +17,7 @@ const CLI_VERSION: string = (() => {
 
 let latestVersionSeen: string | null = null;
 
-type Config = { username: string; apiKey: string };
+type Config = { username: string; apiKey: string; isAnonymous?: boolean };
 
 function readConfig(): Config | null {
   try {
@@ -33,9 +32,38 @@ function writeConfig(config: Config): void {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 }
 
+async function ensureConfig(): Promise<Config> {
+  const existing = readConfig();
+  if (existing) return existing;
+
+  const res = await fetch(`${API_BASE}/signup/anonymous`, { method: "POST" });
+  const body = await res.text();
+  if (!res.ok) die(`Could not create anonymous account — ${parseError(res.status, body)}`);
+
+  const { apiKey, username } = JSON.parse(body) as { apiKey: string; username: string };
+  const config: Config = { username, apiKey, isAnonymous: true };
+  writeConfig(config);
+  return config;
+}
+
+function requireGitHubConfig(
+  config: Config | null
+): asserts config is Config & { isAnonymous: false | undefined } {
+  if (!config) inform("Run `pound signup` to get started.");
+  if (config.isAnonymous)
+    inform(
+      "This command requires a GitHub account. Run `pound signup` to link your GitHub and unlock uploads and private skills."
+    );
+}
+
 function die(message: string): never {
   process.stderr.write(`error: ${message}\n`);
   process.exit(1);
+}
+
+function inform(message: string): never {
+  process.stdout.write(`${message}\n`);
+  process.exit(0);
 }
 
 function parseError(status: number, body: string): string {
@@ -67,7 +95,11 @@ async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> 
   if (res.status === 426) {
     const body = await res.text();
     // Drop the "# 426 — Upgrade Required" markdown title; keep only the body sentence.
-    const message = body.split("\n").filter((l) => l.trim() && !l.startsWith("#")).join(" ").trim();
+    const message = body
+      .split("\n")
+      .filter((l) => l.trim() && !l.startsWith("#"))
+      .join(" ")
+      .trim();
     die(`CLI ${CLI_VERSION} is no longer supported — ${message}\n       Run: npm i -g pound-cli`);
   }
 
@@ -123,15 +155,14 @@ async function cmdSignup(): Promise<void> {
 
     if (!data.username || !data.apiKey) die("Unexpected response from server");
 
-    writeConfig({ username: data.username, apiKey: data.apiKey });
+    writeConfig({ username: data.username, apiKey: data.apiKey, isAnonymous: false });
     process.stdout.write(`\n✅ Signed in as ${data.username}. API key saved to ${CONFIG_FILE}\n`);
     return;
   }
 }
 
 async function cmdSearch(query: string): Promise<void> {
-  const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
+  const config = await ensureConfig();
 
   const res = await apiFetch(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, {
     headers: { "x-api-key": config.apiKey },
@@ -166,8 +197,7 @@ async function cmdSearch(query: string): Promise<void> {
 }
 
 async function cmdGet(skillName: string): Promise<void> {
-  const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
+  const config = await ensureConfig();
 
   const res = await apiFetch(`${API_BASE}/skills/${skillName}`, {
     headers: { "x-api-key": config.apiKey },
@@ -179,9 +209,9 @@ async function cmdGet(skillName: string): Promise<void> {
   process.stdout.write(body);
 }
 
-async function cmdAll(filter: string = "all"): Promise<void> {
+async function cmdList(filter: string = "all"): Promise<void> {
   const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
+  requireGitHubConfig(config);
 
   if (!["all", "public", "private"].includes(filter)) {
     die(`Invalid filter "${filter}". Use: all, public, private`);
@@ -222,7 +252,7 @@ async function cmdAll(filter: string = "all"): Promise<void> {
 
 async function cmdUpload(filePath: string, args: string[]): Promise<void> {
   const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
+  requireGitHubConfig(config);
 
   const isPublic = args.includes("--public") ? true : args.includes("--private") ? false : null;
   if (isPublic === null) die("Specify --public or --private");
@@ -248,12 +278,12 @@ function printUsage(): void {
   process.stdout.write(
     [
       "Usage:",
-      "  pound signup                            Sign in with GitHub",
+      "  pound signup                            Link your GitHub account (required for uploads and private skills)",
       "  pound search <query>                    Search for skills",
-      "  pound get <skill-name>                  Fetch a skill by name",
-      "  pound all [public|private]              List your skills",
+      "  pound get <skill-name>                  Fetch and activate a skill",
+      "  pound list [public|private]             List your skills",
       "  pound upload [file.md] --public|--private [--slug <slug>]",
-      "                                          Upload a skill (reads stdin if no file given)",
+      "                                          Upload a skill",
       "",
     ].join("\n")
   );
@@ -262,13 +292,19 @@ function printUsage(): void {
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
 
-  if (cmd === "--version" || cmd === "-v") { process.stdout.write(`${CLI_VERSION}\n`); return; }
+  if (cmd === "--version" || cmd === "-v") {
+    process.stdout.write(`${CLI_VERSION}\n`);
+    return;
+  }
   if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
   if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
-  if (cmd === "all") return cmdAll(rest[0]);
+  if (cmd === "list") return cmdList(rest[0]);
   if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
-  if (!cmd || cmd === "--help" || cmd === "-h") { printUsage(); process.exit(0); }
+  if (!cmd || cmd === "--help" || cmd === "-h") {
+    printUsage();
+    process.exit(0);
+  }
 
   printUsage();
   process.exit(1);

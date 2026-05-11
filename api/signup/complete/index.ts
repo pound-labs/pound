@@ -8,10 +8,6 @@ import { hashApiKey } from "../../../lib/crypto";
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID!;
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET!;
 
-const completeSchema = z.object({
-  device_code: z.string().min(1),
-});
-
 const githubTokenSchema = z.object({
   access_token: z.string().optional(),
   error: z.string().optional(),
@@ -25,7 +21,9 @@ const githubUserSchema = z.object({
 
 export default createHandler({
   method: "POST",
-  schema: completeSchema,
+  schema: z.object({
+    device_code: z.string().min(1),
+  }),
   parseInput: async (req) => {
     try {
       return await req.json();

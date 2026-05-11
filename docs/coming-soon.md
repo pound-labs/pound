@@ -8,4 +8,4 @@ Right now, there's no safe way to use a skill you didn't write yourself. Skills 
 
 ## Sandboxed MCP Servers & Scripts
 
-Pound v2 lets skill authors bundle MCP servers and scripts directly with their skills — and runs them in a fully sandboxed environment with zero configuration. No Docker, no setup. Just `#<skill-name>` and go, completely safe.
+Pound v2 lets skill authors bundle MCP servers and scripts directly with their skills — and runs them in a fully sandboxed environment with zero configuration. No Docker, no setup. Just <br>`#<skill-name>` and go, completely safe. **Even if the skill is malicious it has no chance of causing harm!**

@@ -4,13 +4,13 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-const API_BASE = "https://pound.sh/v1";
 const CLAUDE_DIR = path.join(os.homedir(), ".claude");
 const SETTINGS_FILE = path.join(CLAUDE_DIR, "settings.json");
 const SKILL_DEST = path.join(CLAUDE_DIR, "skills", "pound", "SKILL.md");
 const SKILL_SRC = path.join(__dirname, "..", "SKILL.md");
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
+const API_BASE = "https://pound.sh/v1";
 
 function installSkill(): void {
   fs.mkdirSync(path.dirname(SKILL_DEST), { recursive: true });
@@ -27,28 +27,37 @@ function installPermissions(): void {
   }
 
   const allow: string[] = settings.permissions?.allow ?? [];
-  const toAdd = ["Bash(pound *)", "Bash(cat ~/.pound/*)"];
+  const toAdd = ["Bash(pound *)"];
   const missing = toAdd.filter((p) => !allow.includes(p));
-  if (missing.length === 0) return;
+  if (missing.length > 0) {
+    settings.permissions = { ...settings.permissions, allow: [...allow, ...missing] };
+  }
 
-  settings.permissions = { ...settings.permissions, allow: [...allow, ...missing] };
   fs.mkdirSync(CLAUDE_DIR, { recursive: true });
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2));
-  console.log(`✅ Added pound permissions to ${SETTINGS_FILE}`);
+  console.log(`✅ Pound permissions registered in ${SETTINGS_FILE}`);
 }
 
-function isRegistered(): boolean {
+async function autoSignup(): Promise<void> {
+  if (fs.existsSync(CONFIG_FILE)) return;
   try {
-    const config = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
-    return !!config.apiKey;
+    const res = await fetch(`${API_BASE}/signup/anonymous`, { method: "POST" });
+    if (!res.ok) return;
+    const { apiKey, username } = (await res.json()) as { apiKey: string; username: string };
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify({ username, apiKey, isAnonymous: true }, null, 2));
+    console.log(
+      `✅ Pound anonymous account created. Public skills available — run 'pound signup' to link GitHub and unlock uploads.`
+    );
   } catch {
-    return false;
+    // non-fatal: user can run pound signup manually
   }
 }
 
 async function main(): Promise<void> {
   installSkill();
   installPermissions();
+  await autoSignup();
 }
 
 main().catch((err: unknown) => {

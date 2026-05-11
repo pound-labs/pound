@@ -6,6 +6,7 @@ import { docsPage } from "./pages/docs";
 import { skillsPage } from "./pages/skills";
 import signupStart from "./api/signup/start/index";
 import signupComplete from "./api/signup/complete/index";
+import signupAnonymous from "./api/signup/anonymous/index";
 import popular from "./api/skills/popular/index";
 import searchSkills from "./api/skills/search/index";
 import skillDetail from "./api/skills/detail/index";
@@ -26,6 +27,7 @@ app.use("/v1/*", cliVersionHeaders);
 // v1 API — used by the CLI
 app.post("/v1/signup/start", (c) => signupStart(c.req.raw));
 app.post("/v1/signup/complete", (c) => signupComplete(c.req.raw));
+app.post("/v1/signup/anonymous", (c) => signupAnonymous(c.req.raw));
 app.get("/v1/skills", (c) => skills(c.req.raw));
 app.get("/v1/skills/mine", (c) => mine(c.req.raw));
 // This middleware checks the Content-Length middleware and only throws if it exceeds the set limit.
@@ -48,7 +50,10 @@ app.get("/docs/:slug", (c) => docsPage(c.req.param("slug")));
 app.get("/skills", () => skillsPage());
 
 const agentsMd = readFileSync(new URL("./AGENTS.md", import.meta.url), "utf-8");
-app.get("/AGENTS.md", () => new Response(agentsMd, { headers: { "Content-Type": "text/plain; charset=utf-8" } }));
+app.get(
+  "/AGENTS.md",
+  () => new Response(agentsMd, { headers: { "Content-Type": "text/plain; charset=utf-8" } })
+);
 
 app.notFound((c) => {
   const { method } = c.req;

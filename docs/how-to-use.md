@@ -25,7 +25,7 @@ Search the registry by describing the skill you are looking for. Returns the mos
 #search git workflow
 ```
 
-You can activate multiple skills in one session — just run `#<skill-name>` again with a different skill.
+You can activate and combine multiple skills simultaneously in one session — just run <br>`#<skill-name>` again with a different skill.
 
 ## #create
 
@@ -43,14 +43,14 @@ The flow works like this:
 4. Once you're happy with it, you choose if the skill should be public or private
 5. It uploads it to Pound automatically
 
-## #all
+## #list
 
 List your skills. Optionally filter by visibility.
 
 ```
-#all
-#all public
-#all private
+#list
+#list public
+#list private
 ```
 
 ## #upload

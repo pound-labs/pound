@@ -31,7 +31,7 @@ Examples: #deploy-checklist, #write-tests, #code-review
 List all available skills:
 
 ```
-#all
+#list
 ```
 
 Search the registry:

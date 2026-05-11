@@ -1,6 +1,6 @@
 {
   "name": "pound-cli",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "CLI for the Pound skill marketplace",
   "license": "ISC",
   "engines": {
@@ -23,6 +23,7 @@
   "devDependencies": {
     "@types/node": "^25.6.0",
     "esbuild": "^0.27.4",
+    "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   }
 }

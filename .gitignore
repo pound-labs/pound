@@ -143,3 +143,5 @@ vite.config.ts.timestamp-*
 # CLI build artifacts
 cli/SKILL.md
 cli/dist/
+
+.claude*
