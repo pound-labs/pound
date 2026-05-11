@@ -23,7 +23,7 @@ export default createHandler({
       .innerJoin(users, eq(users.id, skills.userId))
       .where(eq(skills.isPublic, true))
       .orderBy(desc(skills.fetchCount))
-      .limit(20);
+      .limit(10);
 
     return {
       skills: rows.map((r) => ({

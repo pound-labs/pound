@@ -12,11 +12,18 @@ import searchSkills from "./api/skills/search/index";
 import skillDetail from "./api/skills/detail/index";
 import skills from "./api/skills/index";
 import mine from "./api/skills/mine/index";
+import userSkills from "./api/skills/user/index";
 import createSkill from "./api/skills/create/index";
 import { SKILL_MAX_BYTES } from "./lib/constants";
+import { cliVersionHeaders } from "./lib/middleware/cli-version";
 import skill from "./api/skills/[slug]/index";
 
 const app = new Hono();
+
+// CLI version check on every /v1/* call: rejects too-old clients with 426
+// and decorates every response with X-Pound-Latest-Version so the CLI can
+// surface an update notice without a separate registry round-trip.
+app.use("/v1/*", cliVersionHeaders);
 
 // v1 API — used by the CLI
 app.post("/v1/signup/start", (c) => signupStart(c.req.raw));
@@ -24,6 +31,8 @@ app.post("/v1/signup/complete", (c) => signupComplete(c.req.raw));
 app.post("/v1/signup/anonymous", (c) => signupAnonymous(c.req.raw));
 app.get("/v1/skills", (c) => skills(c.req.raw));
 app.get("/v1/skills/mine", (c) => mine(c.req.raw));
+app.get("/v1/skills/user", (c) => userSkills(c.req.raw));
+app.get("/v1/skills/popular", (c) => popular(c.req.raw));
 // This middleware checks the Content-Length middleware and only throws if it exceeds the set limit.
 // We have a check in the actual handler which uses zod, but that loads the whole payload into
 // memory which might cause issue. revisit this later
