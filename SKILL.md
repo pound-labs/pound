@@ -45,7 +45,20 @@ Three modes:
 - **`#list mine`** — list the user's own skills (public and private). Run `pound list mine` via Bash.
 - **`#list <username>`** — list public skills belonging to that user. Run `pound list <username>` via Bash.
 
-On success, the command prints a table of skills. Display it as-is.
+On success, render the results inside a fenced code block as a plain-text box-drawing table with full borders — top bar, header separator, row separators, and bottom bar — using `─`, `│`, `┼`, `┬`, `┴`, `├`, `┤`, `┌`, `┐`, `└`, `┘` characters. Pad each column to a fixed width so columns align. Truncate the Description column to ~60 characters (append `…` if truncated). Column sets by mode:
+
+- **`#list`** (popular): `#` | Name | Author | Slug | Description
+- **`#list mine`**: Name | Slug | Visibility | Description
+- **`#list <username>`**: Name | Slug | Description
+
+Example format:
+```
+┌────┬───────────────────┬──────────┬─────────────────────────────┬────────────────────────────────────────────────────────────┐
+│ #  │ Name              │ Author   │ Slug                        │ Description                                                │
+├────┼───────────────────┼──────────┼─────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ 1  │ Product Manager   │ ooootto  │ ooootto/product-manager     │ Holistic product leader who owns the full product lifecy…  │
+└────┴───────────────────┴──────────┴─────────────────────────────┴────────────────────────────────────────────────────────────┘
+```
 
 - If `pound list mine` exits non-zero with a message about GitHub sign-in, tell the user: "This command requires a GitHub account. Run `pound signup` in your terminal to link your GitHub and unlock uploads and private skills."
 - If any `pound list` variant exits non-zero for any other reason, show the error and stop.
