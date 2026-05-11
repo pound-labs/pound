@@ -143,7 +143,7 @@ async function cmdGet(skillName: string): Promise<void> {
 }
 
 
-async function cmdAll(filter: string = "all"): Promise<void> {
+async function cmdList(filter: string = "all"): Promise<void> {
   const config = readConfig();
   requireGitHubConfig(config);
 
@@ -215,7 +215,7 @@ function printUsage(): void {
       "  pound signup                            Link your GitHub account (required for uploads and private skills)",
       "  pound search <query>                    Search for skills",
       "  pound get <skill-name>                  Fetch and activate a skill",
-      "  pound all [public|private]              List your skills",
+      "  pound list [public|private]             List your skills",
       "  pound upload [file.md] --public|--private [--slug <slug>]",
       "                                          Upload a skill",
       "",
@@ -229,7 +229,7 @@ async function main(): Promise<void> {
   if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
   if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
-  if (cmd === "all") return cmdAll(rest[0]);
+  if (cmd === "list") return cmdList(rest[0]);
   if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
 if (!cmd || cmd === "--help" || cmd === "-h") { printUsage(); process.exit(0); }
 
