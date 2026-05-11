@@ -16,6 +16,7 @@ Respond with:
 > - `#help` — show this help
 > - `#search <query>` — search for skills by description
 > - `#list [public|private]` — list your skills (requires GitHub sign-in)
+> - `#upload <file-path>` — upload a local skill file (requires GitHub sign-in)
 > - `#create` — create and upload a new skill (requires GitHub sign-in)
 > - `#<skill-name>` — activate a skill (e.g. `#product-manager`)
 > - `#<username>/<skill-name>` — activate a skill from a specific user (e.g. `#frank/search`)
@@ -74,7 +75,7 @@ Upload a local skill file to Pound.
 
 Start the skill creation flow.
 
-Run `pound get ooootto/create-skill` via Bash and load the returned skill. Follow its instructions exactly.
+Run `pound get create` via Bash and load the returned skill. Follow its instructions exactly.
 
 - If the command fails, retry up to 3 times before giving up.
 - If it still fails after 3 attempts, tell the user: "Could not load the skill creation flow. Please try again later." and stop — do not attempt to run the creation flow yourself or improvise.
