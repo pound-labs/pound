@@ -13,7 +13,7 @@ That's all the setup you need. An account is created automatically. Open any Cla
 Search by describing what you want:
 
 ```
-#search help me review pull requests
+#search review pull requests
 ```
 
 Or activate one directly if you already know the name:

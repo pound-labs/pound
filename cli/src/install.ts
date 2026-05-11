@@ -4,13 +4,13 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
+const API_BASE = "https://pound.sh/v1";
 const CLAUDE_DIR = path.join(os.homedir(), ".claude");
 const SETTINGS_FILE = path.join(CLAUDE_DIR, "settings.json");
 const SKILL_DEST = path.join(CLAUDE_DIR, "skills", "pound", "SKILL.md");
 const SKILL_SRC = path.join(__dirname, "..", "SKILL.md");
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
-const API_BASE = "https://pound.sh/v1";
 
 function installSkill(): void {
   fs.mkdirSync(path.dirname(SKILL_DEST), { recursive: true });

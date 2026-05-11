@@ -17,7 +17,7 @@ Every skill lives under a username (from Github): `username/skill-name`.
 You can always target a skill from a certain author by using the full namespace:
 
 ```
-#otto/code-reviewer
+#gstack/code-reviewer
 ```
 
 If you just use the skill name it will either resolve to the most popular skill with that name or to your own (if you have a skill uploaded by this name):
@@ -38,13 +38,13 @@ When you use a short name, Pound checks in this order:
 
 Say there are three skills named `code-reviewer` in the registry:
 
-| Skill                 | Visibility      | Uses  |
-| --------------------- | --------------- | ----- |
-| `otto/code-reviewer`  | private (yours) | 0     |
-| `frank/code-reviewer` | public          | 8,400 |
-| `sara/code-reviewer`  | public          | 120   |
+| Skill                  | Visibility      | Uses  |
+| ---------------------- | --------------- | ----- |
+| `gstack/code-reviewer` | private (yours) | 0     |
+| `frank/code-reviewer`  | public          | 8,400 |
+| `sara/code-reviewer`   | public          | 120   |
 
-Running `#code-reviewer` loads `otto/code-reviewer` — because you own a skill with that name, it always wins.
+Running `#code-reviewer` loads `gstack/code-reviewer` — because you own a skill with that name, it always wins.
 
 Without a private match, it would load `frank/code-reviewer` as the most-used public skill.<br>To get Sara's specifically: `#sara/code-reviewer`.
 

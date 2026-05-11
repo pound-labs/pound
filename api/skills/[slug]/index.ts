@@ -6,6 +6,7 @@ import { db } from "../../../db";
 import { skills, users } from "../../../db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
 import { getLogger } from "../../../lib/logger";
+import { getAdminSkill } from "../../../lib/admin-skills";
 
 const slugSchema = z
   .string()
@@ -32,6 +33,19 @@ export default createHandler({
   },
   handle: async (input, req) => {
     const authUser = getAuthUser(req)!;
+
+    if (input.type === "plain") {
+      const adminContent = getAdminSkill(input.slug);
+      if (adminContent !== null) {
+        getLogger(req).info("skill.fetch", {
+          source: "admin",
+          slug: input.slug,
+          bytes: adminContent.length,
+        });
+        return adminContent;
+      }
+    }
+
     let skill;
 
     if (input.type === "namespaced") {
