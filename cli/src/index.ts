@@ -39,13 +39,21 @@ async function ensureConfig(): Promise<Config> {
 function requireGitHubConfig(
   config: Config | null
 ): asserts config is Config & { isAnonymous: false | undefined } {
-  if (!config) die("Not signed up. Run: pound signup");
-  if (config.isAnonymous) die("GitHub sign-in required for this command. Run: pound signup");
+  if (!config) inform("Run `pound signup` to get started.");
+  if (config.isAnonymous)
+    inform(
+      "This command requires a GitHub account. Run `pound signup` to link your GitHub and unlock uploads and private skills."
+    );
 }
 
 function die(message: string): never {
   process.stderr.write(`error: ${message}\n`);
   process.exit(1);
+}
+
+function inform(message: string): never {
+  process.stdout.write(`${message}\n`);
+  process.exit(0);
 }
 
 function parseError(status: number, body: string): string {
