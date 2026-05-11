@@ -8,6 +8,16 @@ const API_BASE = "https://pound.sh/v1";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
+const CLI_VERSION: string = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8")).version;
+  } catch {
+    return "0.0.0";
+  }
+})();
+
+let latestVersionSeen: string | null = null;
+
 type Config = { username: string; apiKey: string };
 
 function readConfig(): Config | null {
@@ -33,8 +43,51 @@ function parseError(status: number, body: string): string {
   return `${status}: ${message}`;
 }
 
+// Higher-order semver compare. Returns negative if a<b, 0 if equal, positive if a>b.
+// Ignores pre-release/build suffixes — we only ship simple X.Y.Z versions.
+function cmpVersion(a: string, b: string): number {
+  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const da = pa[i] ?? 0;
+    const db = pb[i] ?? 0;
+    if (da !== db) return da - db;
+  }
+  return 0;
+}
+
+async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set("X-Pound-CLI-Version", CLI_VERSION);
+  const res = await fetch(url, { ...init, headers });
+
+  const latest = res.headers.get("x-pound-latest-version");
+  if (latest) latestVersionSeen = latest;
+
+  if (res.status === 426) {
+    const body = await res.text();
+    // Drop the "# 426 — Upgrade Required" markdown title; keep only the body sentence.
+    const message = body.split("\n").filter((l) => l.trim() && !l.startsWith("#")).join(" ").trim();
+    die(`CLI ${CLI_VERSION} is no longer supported — ${message}\n       Run: npm i -g pound-cli`);
+  }
+
+  return res;
+}
+
+function maybePrintUpdateNotice(): void {
+  if (!latestVersionSeen) return;
+  if (cmpVersion(CLI_VERSION, latestVersionSeen) >= 0) return;
+  process.stderr.write(
+    `\nUpdate available: ${CLI_VERSION} → ${latestVersionSeen}\n  Run: npm i -g pound-cli\n`
+  );
+}
+
+// Run on every exit path (including die() → process.exit) so an old client always
+// learns about the upgrade, even when the request itself failed.
+process.on("exit", maybePrintUpdateNotice);
+
 async function cmdSignup(): Promise<void> {
-  const startRes = await fetch(`${API_BASE}/signup/start`, { method: "POST" });
+  const startRes = await apiFetch(`${API_BASE}/signup/start`, { method: "POST" });
   const startBody = await startRes.text();
   if (!startRes.ok) die(`Signup start failed — ${parseError(startRes.status, startBody)}`);
 
@@ -55,7 +108,7 @@ async function cmdSignup(): Promise<void> {
   while (true) {
     await new Promise((r) => setTimeout(r, pollMs));
 
-    const res = await fetch(`${API_BASE}/signup/complete`, {
+    const res = await apiFetch(`${API_BASE}/signup/complete`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ device_code }),
@@ -80,7 +133,7 @@ async function cmdSearch(query: string): Promise<void> {
   const config = readConfig();
   if (!config) die("Not signed up. Run: pound signup");
 
-  const res = await fetch(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, {
+  const res = await apiFetch(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, {
     headers: { "x-api-key": config.apiKey },
   });
 
@@ -116,7 +169,7 @@ async function cmdGet(skillName: string): Promise<void> {
   const config = readConfig();
   if (!config) die("Not signed up. Run: pound signup");
 
-  const res = await fetch(`${API_BASE}/skills/${skillName}`, {
+  const res = await apiFetch(`${API_BASE}/skills/${skillName}`, {
     headers: { "x-api-key": config.apiKey },
   });
 
@@ -134,7 +187,7 @@ async function cmdAll(filter: string = "all"): Promise<void> {
     die(`Invalid filter "${filter}". Use: all, public, private`);
   }
 
-  const res = await fetch(`${API_BASE}/skills/mine?filter=${filter}`, {
+  const res = await apiFetch(`${API_BASE}/skills/mine?filter=${filter}`, {
     headers: { "x-api-key": config.apiKey },
   });
 
@@ -179,7 +232,7 @@ async function cmdUpload(filePath: string, args: string[]): Promise<void> {
 
   const content = fs.readFileSync(filePath, "utf8");
 
-  const res = await fetch(`${API_BASE}/skills/create`, {
+  const res = await apiFetch(`${API_BASE}/skills/create`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": config.apiKey },
     body: JSON.stringify({ slug, content, isPublic }),
@@ -209,6 +262,7 @@ function printUsage(): void {
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
 
+  if (cmd === "--version" || cmd === "-v") { process.stdout.write(`${CLI_VERSION}\n`); return; }
   if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
   if (cmd === "get" && rest[0]) return cmdGet(rest[0]);

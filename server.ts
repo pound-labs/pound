@@ -13,9 +13,15 @@ import skills from "./api/skills/index";
 import mine from "./api/skills/mine/index";
 import createSkill from "./api/skills/create/index";
 import { SKILL_MAX_BYTES } from "./lib/constants";
+import { cliVersionHeaders } from "./lib/middleware/cli-version";
 import skill from "./api/skills/[slug]/index";
 
 const app = new Hono();
+
+// CLI version check on every /v1/* call: rejects too-old clients with 426
+// and decorates every response with X-Pound-Latest-Version so the CLI can
+// surface an update notice without a separate registry round-trip.
+app.use("/v1/*", cliVersionHeaders);
 
 // v1 API — used by the CLI
 app.post("/v1/signup/start", (c) => signupStart(c.req.raw));
