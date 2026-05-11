@@ -15,8 +15,12 @@ import mine from "./api/skills/mine/index";
 import createSkill from "./api/skills/create/index";
 import { SKILL_MAX_BYTES } from "./lib/constants";
 import skill from "./api/skills/[slug]/index";
+import { requestLogger } from "./lib/middleware/request-log";
+import { logger } from "./lib/logger";
 
 const app = new Hono();
+
+app.use("*", requestLogger);
 
 // v1 API — used by the CLI
 app.post("/v1/signup/start", (c) => signupStart(c.req.raw));
@@ -60,7 +64,10 @@ app.notFound((c) => {
   return c.html(`<h1>404 — Not Found</h1>`, 404);
 });
 
+const port = process.env.PORT ?? 3000;
+logger.info("server.start", { port, env: process.env.NODE_ENV ?? "production" });
+
 export default {
-  port: process.env.PORT ?? 3000,
+  port,
   fetch: app.fetch,
 };

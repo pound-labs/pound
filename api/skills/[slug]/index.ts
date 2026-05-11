@@ -5,6 +5,7 @@ import { usernameSchema } from "../../../lib";
 import { db } from "../../../db";
 import { skills, users } from "../../../db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
+import { getLogger } from "../../../lib/logger";
 
 const slugSchema = z
   .string()
@@ -69,6 +70,7 @@ export default createHandler({
 
     if (!skill) {
       const label = input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
+      getLogger(req).info("skill.miss", { lookup: input.type, label });
       throw new HttpError(
         404,
         `**${label}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
@@ -80,6 +82,14 @@ export default createHandler({
       .set({ fetchCount: sql`${skills.fetchCount} + 1` })
       .where(eq(skills.id, skill.id))
       .catch(() => {});
+
+    getLogger(req).info("skill.fetch", {
+      lookup: input.type,
+      slug: skill.slug,
+      ownerId: skill.userId,
+      isPublic: skill.isPublic,
+      bytes: skill.content.length,
+    });
 
     return skill.content;
   },

@@ -4,6 +4,7 @@ import { createHandler, HttpError } from "../../../lib/handler";
 import { db } from "../../../db";
 import { users } from "../../../db/schema";
 import { hashApiKey } from "../../../lib/crypto";
+import { getLogger } from "../../../lib/logger";
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID!;
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET!;
@@ -31,7 +32,7 @@ export default createHandler({
       return {};
     }
   },
-  handle: async ({ device_code }) => {
+  handle: async ({ device_code }, req) => {
     const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
@@ -86,10 +87,16 @@ export default createHandler({
         .update(users)
         .set({ apiKeyHash, updatedAt: new Date() })
         .where(eq(users.githubId, githubId));
+      getLogger(req).info("signup.complete", {
+        action: "login",
+        username: existing.username,
+        githubId,
+      });
       return { username: existing.username, apiKey };
     }
 
     await db.insert(users).values({ username, githubId, apiKeyHash });
+    getLogger(req).info("signup.complete", { action: "register", username, githubId });
 
     return { username, apiKey };
   },

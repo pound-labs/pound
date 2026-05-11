@@ -6,6 +6,7 @@ import { SKILL_MAX_BYTES } from "../../../lib/constants";
 import { db } from "../../../db";
 import { skills } from "../../../db/schema";
 import { embed } from "../../../lib/embed";
+import { getLogger } from "../../../lib/logger";
 
 const inputSchema = z.object({
   slug: z
@@ -50,7 +51,7 @@ export default createHandler({
     if (RESERVED_SLUGS.has(slug)) {
       throw new HttpError(409, `"${slug}" is a reserved name and cannot be used for a skill.`);
     }
-    const { id: userId } = getAuthUser(req)!;
+    const { id: userId, username } = getAuthUser(req)!;
     const { name = slug, description } = parseFrontmatter(content);
     const embedding = await embed(`${name}\n\n${content}`);
 
@@ -62,6 +63,12 @@ export default createHandler({
         set: { name, description, content, isPublic, embedding, updatedAt: new Date() },
       });
 
-    return { slug: `${getAuthUser(req)!.username}/${slug}`, isPublic };
+    getLogger(req).info("skill.upsert", {
+      slug,
+      isPublic,
+      bytes: content.length,
+    });
+
+    return { slug: `${username}/${slug}`, isPublic };
   },
 });
