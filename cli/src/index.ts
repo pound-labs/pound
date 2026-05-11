@@ -112,7 +112,10 @@ function maybePrintUpdateNotice(): void {
   if (!latestVersionSeen) return;
   if (cmpVersion(CLI_VERSION, latestVersionSeen) >= 0) return;
   process.stderr.write(
-    `\nUpdate available: ${CLI_VERSION} → ${latestVersionSeen}\n  Run: npm i -g pound-cli\n`
+    `\n┌─────────────────────────────────────────────────┐\n` +
+    `│  Update available: ${CLI_VERSION} → ${latestVersionSeen}`.padEnd(50) + `│\n` +
+    `│  Run: npm i -g pound-cli`.padEnd(50) + `│\n` +
+    `└─────────────────────────────────────────────────┘\n`
   );
 }
 
@@ -207,6 +210,18 @@ async function cmdGet(skillName: string): Promise<void> {
 
   const body = await res.text();
   if (!res.ok) die(`Could not fetch skill "${skillName}" — ${parseError(res.status, body)}`);
+
+  if (latestVersionSeen && cmpVersion(CLI_VERSION, latestVersionSeen) < 0) {
+    const banner = [
+      `> [!IMPORTANT]`,
+      `> **pound-cli update available: ${CLI_VERSION} → ${latestVersionSeen}**`,
+      `> Run \`npm i -g pound-cli\` to update before using this skill.`,
+      ``,
+      `---`,
+      ``,
+    ].join("\n");
+    process.stdout.write(banner);
+  }
 
   process.stdout.write(body);
 }
