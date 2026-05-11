@@ -4,13 +4,11 @@ The `pound` CLI lets you manage your skills from the terminal.
 
 ## pound signup
 
-Connect your GitHub account and get an API key. Run this once after installing.
+Link your GitHub account to unlock uploads and private skills. Only needed if you want to publish.
 
 ```
 pound signup
 ```
-
-Your API key is saved to `~/.pound/config.json`.
 
 ## pound upload
 
@@ -22,14 +20,14 @@ pound upload my-skill.md --private
 pound upload my-skill.md --private --slug code-reviewer
 ```
 
-## pound all
+## pound list
 
-List your skills. Accepts an optional filter.
+List your skills. Accepts an optional filter. Requires GitHub sign-in.
 
 ```
-pound all
-pound all public
-pound all private
+pound list
+pound list public
+pound list private
 ```
 
 ## pound search
