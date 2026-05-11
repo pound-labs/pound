@@ -335,7 +335,7 @@ export async function cmdListPopular(): Promise<void> {
   });
 }
 
-export async function cmdUpload(filePath: string, args: string[]): Promise<void> {
+export async function cmdAdd(filePath: string, args: string[]): Promise<void> {
   const config = readConfig();
   requireGitHubConfig(config);
 
@@ -356,7 +356,7 @@ export async function cmdUpload(filePath: string, args: string[]): Promise<void>
   const body = await res.text();
   if (!res.ok) die(friendlyError(res.status, body));
 
-  process.stdout.write(`Uploaded: ${config.username}/${slug}\n`);
+  process.stdout.write(`Added: ${config.username}/${slug}\n`);
 }
 
 function printUsage(): void {
@@ -369,8 +369,8 @@ function printUsage(): void {
       "  pound list                              Show top 10 most popular skills",
       "  pound list mine                         List your own skills",
       "  pound list <username>                   List public skills of a user",
-      "  pound upload [file.md] --public|--private [--slug <slug>]",
-      "                                          Upload a skill",
+      "  pound add [file.md] --public|--private [--slug <slug>]",
+      "                                          Add a skill",
       "",
     ].join("\n")
   );
@@ -391,7 +391,7 @@ async function main(): Promise<void> {
     if (rest[0] === "mine") return cmdListMine();
     return cmdListUser(rest[0]);
   }
-  if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
+  if (cmd === "add" && rest[0]) return cmdAdd(rest[0], rest.slice(1));
   if (!cmd || cmd === "--help" || cmd === "-h") {
     printUsage();
     process.exit(0);

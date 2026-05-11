@@ -10,14 +10,14 @@ Link your GitHub account to unlock uploads and private skills. Only needed if yo
 pound signup
 ```
 
-## pound upload
+## pound add
 
 Publish a skill file. Pass `--public` to make it discoverable in the marketplace, or `--private` to keep it to yourself. The slug defaults to the filename — use `--slug` to override it.
 
 ```
-pound upload my-skill.md --public
-pound upload my-skill.md --private
-pound upload my-skill.md --private --slug code-reviewer
+pound add my-skill.md --public
+pound add my-skill.md --private
+pound add my-skill.md --private --slug code-reviewer
 ```
 
 ## pound list

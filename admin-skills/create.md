@@ -61,9 +61,9 @@ Ask:
 Wait for their answer. Then run:
 
 ```
-pound upload <filename> --slug <slug> --public|--private
+pound add <filename> --slug <slug> --public|--private
 ```
 
-- On success, respond: "Uploaded as `<username>/<slug>`. Activate it anytime with `#<slug>`."
-- If the command fails with a GitHub sign-in error, tell the user: "To upload you need to sign in. Run `pound signup` in your terminal."
+- On success, respond: "Added as `<username>/<slug>`. Activate it anytime with `#<slug>`."
+- If the command fails with a GitHub sign-in error, tell the user: "To add a skill you need to sign in. Run `pound signup` in your terminal."
 - If it fails for any other reason, show the error and stop.

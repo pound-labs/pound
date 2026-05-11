@@ -87,7 +87,7 @@ description: One sentence — what this skill does and who it's for.
 3. Draft the skill and show it in a code block.
 4. Iterate until the user approves.
 5. Ask public or private.
-6. Write to \`/tmp/<slug>.md\` then run \`pound upload /tmp/<slug>.md --public\` or \`--private\`.
+6. Write to \`/tmp/<slug>.md\` then run \`pound add /tmp/<slug>.md --public\` or \`--private\`.
 
 **Do not attempt any other upload method.**
 `,
