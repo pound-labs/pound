@@ -4,8 +4,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-// const API_BASE = "https://pound.sh/v1";
-const API_BASE = "http://localhost:3000/v1";
+const API_BASE = "https://pound.sh/v1";
 const CLAUDE_DIR = path.join(os.homedir(), ".claude");
 const SETTINGS_FILE = path.join(CLAUDE_DIR, "settings.json");
 const SKILL_DEST = path.join(CLAUDE_DIR, "skills", "pound", "SKILL.md");

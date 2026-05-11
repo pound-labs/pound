@@ -4,8 +4,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-// const API_BASE = "https://pound.sh/v1";
-const API_BASE = "http://localhost:3000/v1";
+const API_BASE = "https://pound.sh/v1";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
@@ -40,7 +39,7 @@ async function ensureConfig(): Promise<Config> {
 
   const res = await apiFetch(`${API_BASE}/signup/anonymous`, { method: "POST" });
   const body = await res.text();
-  if (!res.ok) die(`Could not create anonymous account — ${parseError(res.status, body)}`);
+  if (!res.ok) die(friendlyError(res.status, body));
 
   const { apiKey, username } = JSON.parse(body) as { apiKey: string; username: string };
   const config: Config = { username, apiKey, isAnonymous: true };
@@ -59,8 +58,8 @@ function requireGitHubConfig(
 }
 
 function die(message: string): never {
-  process.stderr.write(`error: ${message}\n`);
-  process.exit(1);
+  process.stdout.write(`${message}\n`);
+  process.exit(0);
 }
 
 function inform(message: string): never {
@@ -68,9 +67,14 @@ function inform(message: string): never {
   process.exit(0);
 }
 
-function parseError(status: number, body: string): string {
-  const message = body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim() || body.trim();
-  return `${status}: ${message}`;
+export function friendlyError(status: number, body: string): string {
+  const raw = body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim();
+  // Show server's message when it's meaningful (covers 4xx and 502/503 with real explanations)
+  if (raw && raw.toLowerCase() !== "internal server error") return raw;
+  // Bare 500 or empty body — use context-appropriate fallbacks
+  if (status === 401 || status === 403)
+    return "Not authorized — run `pound signup` to link your account.";
+  return "Something went wrong — please try again later.";
 }
 
 // Higher-order semver compare. Returns negative if a<b, 0 if equal, positive if a>b.
@@ -111,7 +115,7 @@ async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> 
 function maybePrintUpdateNotice(): void {
   if (!latestVersionSeen) return;
   if (cmpVersion(CLI_VERSION, latestVersionSeen) >= 0) return;
-  process.stderr.write(
+  process.stdout.write(
     `\n┌─────────────────────────────────────────────────┐\n` +
       `│  Update available: ${CLI_VERSION} → ${latestVersionSeen}`.padEnd(50) +
       `│\n` +
@@ -125,10 +129,10 @@ function maybePrintUpdateNotice(): void {
 // learns about the upgrade, even when the request itself failed.
 process.on("exit", maybePrintUpdateNotice);
 
-async function cmdSignup(): Promise<void> {
+export async function cmdSignup(): Promise<void> {
   const startRes = await apiFetch(`${API_BASE}/signup/start`, { method: "POST" });
   const startBody = await startRes.text();
-  if (!startRes.ok) die(`Signup start failed — ${parseError(startRes.status, startBody)}`);
+  if (!startRes.ok) die(friendlyError(startRes.status, startBody));
 
   const { device_code, user_code, verification_uri, interval } = JSON.parse(startBody) as {
     device_code: string;
@@ -154,13 +158,13 @@ async function cmdSignup(): Promise<void> {
     });
 
     const body = await res.text();
-    if (!res.ok) die(`Signup failed — ${parseError(res.status, body)}`);
+    if (!res.ok) die(friendlyError(res.status, body));
 
     const data = JSON.parse(body) as { pending?: boolean; username?: string; apiKey?: string };
 
     if (data.pending) continue;
 
-    if (!data.username || !data.apiKey) die("Unexpected response from server");
+    if (!data.username || !data.apiKey) die("Sign-in failed — please try again.");
 
     writeConfig({ username: data.username, apiKey: data.apiKey, isAnonymous: false });
     process.stdout.write(`\n✅ Signed in as ${data.username}. API key saved to ${CONFIG_FILE}\n`);
@@ -168,7 +172,7 @@ async function cmdSignup(): Promise<void> {
   }
 }
 
-async function cmdSearch(query: string): Promise<void> {
+export async function cmdSearch(query: string): Promise<void> {
   const config = await ensureConfig();
 
   const res = await apiFetch(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, {
@@ -176,7 +180,7 @@ async function cmdSearch(query: string): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(`Search failed — ${parseError(res.status, body)}`);
+  if (!res.ok) die(friendlyError(res.status, body));
 
   const { results } = JSON.parse(body) as {
     results: Array<{
@@ -203,7 +207,7 @@ async function cmdSearch(query: string): Promise<void> {
   });
 }
 
-async function cmdGet(skillName: string): Promise<void> {
+export async function cmdGet(skillName: string): Promise<void> {
   const config = await ensureConfig();
 
   const res = await apiFetch(`${API_BASE}/skills/${skillName}`, {
@@ -211,24 +215,16 @@ async function cmdGet(skillName: string): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(`Could not fetch skill "${skillName}" — ${parseError(res.status, body)}`);
+  if (!res.ok) die(friendlyError(res.status, body));
 
   if (latestVersionSeen && cmpVersion(CLI_VERSION, latestVersionSeen) < 0) {
-    const banner = [
-      `> [!IMPORTANT]`,
-      `> **pound-cli update available: ${CLI_VERSION} → ${latestVersionSeen}**`,
-      `> Run \`npm i -g pound-cli\` to update before using this skill.`,
-      ``,
-      `---`,
-      ``,
-    ].join("\n");
-    process.stdout.write(banner);
+    process.stdout.write(`<!-- pound-cli-update: ${CLI_VERSION} → ${latestVersionSeen} -->\n`);
   }
 
   process.stdout.write(body);
 }
 
-async function cmdListMine(): Promise<void> {
+export async function cmdListMine(): Promise<void> {
   const config = readConfig();
   requireGitHubConfig(config);
 
@@ -237,7 +233,7 @@ async function cmdListMine(): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(`Failed to list skills — ${parseError(res.status, body)}`);
+  if (!res.ok) die(friendlyError(res.status, body));
 
   const { skills } = JSON.parse(body) as {
     skills: Array<{ slug: string; name: string; description: string | null; isPublic: boolean }>;
@@ -265,7 +261,7 @@ async function cmdListMine(): Promise<void> {
   }
 }
 
-async function cmdListUser(username: string): Promise<void> {
+export async function cmdListUser(username: string): Promise<void> {
   const config = await ensureConfig();
 
   const res = await apiFetch(`${API_BASE}/skills/user?username=${encodeURIComponent(username)}`, {
@@ -273,7 +269,7 @@ async function cmdListUser(username: string): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(`Failed to list skills for "${username}" — ${parseError(res.status, body)}`);
+  if (!res.ok) die(friendlyError(res.status, body));
 
   const { skills } = JSON.parse(body) as {
     skills: Array<{ slug: string; name: string; description: string | null }>;
@@ -297,7 +293,7 @@ async function cmdListUser(username: string): Promise<void> {
   }
 }
 
-async function cmdListPopular(): Promise<void> {
+export async function cmdListPopular(): Promise<void> {
   const config = await ensureConfig();
 
   const res = await apiFetch(`${API_BASE}/skills/popular`, {
@@ -305,7 +301,7 @@ async function cmdListPopular(): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(`Failed to fetch popular skills — ${parseError(res.status, body)}`);
+  if (!res.ok) die(friendlyError(res.status, body));
 
   const { skills } = JSON.parse(body) as {
     skills: Array<{
@@ -339,7 +335,7 @@ async function cmdListPopular(): Promise<void> {
   });
 }
 
-async function cmdUpload(filePath: string, args: string[]): Promise<void> {
+export async function cmdUpload(filePath: string, args: string[]): Promise<void> {
   const config = readConfig();
   requireGitHubConfig(config);
 
@@ -358,7 +354,7 @@ async function cmdUpload(filePath: string, args: string[]): Promise<void> {
   });
 
   const body = await res.text();
-  if (!res.ok) die(`Upload of "${slug}" failed — ${parseError(res.status, body)}`);
+  if (!res.ok) die(friendlyError(res.status, body));
 
   process.stdout.write(`Uploaded: ${config.username}/${slug}\n`);
 }
@@ -402,9 +398,11 @@ async function main(): Promise<void> {
   }
 
   printUsage();
-  process.exit(1);
+  process.exit(0);
 }
 
-main().catch((err: unknown) => {
-  die(err instanceof Error ? err.message : String(err));
-});
+if (require.main === module) {
+  main().catch((err: unknown) => {
+    die(err instanceof Error ? err.message : String(err));
+  });
+}
