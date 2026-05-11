@@ -36,7 +36,9 @@ async function ensureConfig(): Promise<Config> {
   return config;
 }
 
-function requireGitHubConfig(config: Config | null): asserts config is Config & { isAnonymous: false | undefined } {
+function requireGitHubConfig(
+  config: Config | null
+): asserts config is Config & { isAnonymous: false | undefined } {
   if (!config) die("Not signed up. Run: pound signup");
   if (config.isAnonymous) die("GitHub sign-in required for this command. Run: pound signup");
 }
@@ -142,7 +144,6 @@ async function cmdGet(skillName: string): Promise<void> {
   process.stdout.write(body);
 }
 
-
 async function cmdList(filter: string = "all"): Promise<void> {
   const config = readConfig();
   requireGitHubConfig(config);
@@ -231,7 +232,10 @@ async function main(): Promise<void> {
   if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
   if (cmd === "list") return cmdList(rest[0]);
   if (cmd === "upload" && rest[0]) return cmdUpload(rest[0], rest.slice(1));
-if (!cmd || cmd === "--help" || cmd === "-h") { printUsage(); process.exit(0); }
+  if (!cmd || cmd === "--help" || cmd === "-h") {
+    printUsage();
+    process.exit(0);
+  }
 
   printUsage();
   process.exit(1);
