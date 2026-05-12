@@ -129,7 +129,12 @@ async function seed(): Promise<void> {
 
     const [row] = await db
       .insert(users)
-      .values({ username: u.username, githubId: u.githubId, apiKeyHash })
+      .values({
+        username: u.username,
+        githubId: u.githubId,
+        apiKeyHash,
+        githubSignedUpAt: new Date(),
+      })
       .onConflictDoUpdate({
         target: [users.username],
         set: { apiKeyHash, updatedAt: new Date() },
