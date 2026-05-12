@@ -95,7 +95,9 @@ export default createHandler({
       return { username: existing.username, apiKey };
     }
 
-    await db.insert(users).values({ username, githubId, apiKeyHash });
+    await db
+      .insert(users)
+      .values({ username, githubId, apiKeyHash, githubSignedUpAt: new Date() });
     getLogger(req).info("signup.complete", { action: "register", username, githubId });
 
     return { username, apiKey };
