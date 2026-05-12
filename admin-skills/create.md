@@ -15,7 +15,11 @@ Wait for their answer. Then ask:
 
 > "Who would use this skill — what are they trying to accomplish when they activate it?"
 
-Use their answers to understand the purpose, trigger conditions, and expected behaviour.
+Wait for their answer. Then ask:
+
+> "Are there any files or folders in this project I should look at to inform the skill? (e.g. existing patterns, configs, or examples — or just say 'no' to skip)"
+
+If the user provides paths, read those files/folders before drafting. Use everything gathered to understand the purpose, trigger conditions, and expected behaviour.
 
 ## Step 2 — Draft the skill
 
