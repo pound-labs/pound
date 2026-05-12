@@ -1,6 +1,7 @@
 import { readFileSync } from "fs";
 import type { MiddlewareHandler } from "hono";
 import { MIN_CLI_VERSION } from "../constants";
+import { bindRequestContext, getLogger } from "../logger";
 
 const cliPkg = JSON.parse(
   readFileSync(new URL("../../cli/package.json", import.meta.url), "utf-8")
@@ -21,8 +22,14 @@ function cmpVersion(a: string, b: string): number {
 
 export const cliVersionHeaders: MiddlewareHandler = async (c, next) => {
   const clientVersion = c.req.header("x-pound-cli-version");
+  if (clientVersion) bindRequestContext(c.req.raw, { cliVersion: clientVersion });
 
   if (clientVersion && cmpVersion(clientVersion, MIN_CLI_VERSION) < 0) {
+    getLogger(c.req.raw).warn("cli.upgrade_required", {
+      clientVersion,
+      minVersion: MIN_CLI_VERSION,
+      latestVersion: CLI_LATEST_VERSION,
+    });
     return c.text(
       `# 426 — Upgrade Required\n\nCLI version ${clientVersion} is below the minimum supported version (${MIN_CLI_VERSION}).\n`,
       426,

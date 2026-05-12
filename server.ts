@@ -17,8 +17,12 @@ import createSkill from "./api/skills/create/index";
 import { SKILL_MAX_BYTES } from "./lib/constants";
 import { cliVersionHeaders } from "./lib/middleware/cli-version";
 import skill from "./api/skills/[slug]/index";
+import { requestLogger } from "./lib/middleware/request-log";
+import { logger } from "./lib/logger";
 
 const app = new Hono();
+
+app.use("*", requestLogger);
 
 // CLI version check on every /v1/* call: rejects too-old clients with 426
 // and decorates every response with X-Pound-Latest-Version so the CLI can
@@ -69,7 +73,10 @@ app.notFound((c) => {
   return c.html(`<h1>404 — Not Found</h1>`, 404);
 });
 
+const port = process.env.PORT ?? 3000;
+logger.info("server.start", { port, env: process.env.NODE_ENV ?? "production" });
+
 export default {
-  port: process.env.PORT ?? 3000,
+  port,
   fetch: app.fetch,
 };
