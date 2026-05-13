@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createHandler, HttpError } from "../../../lib/handler";
-import { requireGitHubAuth, getAuthUser } from "../../../lib/middleware/auth";
+import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
 import { RESERVED_SLUGS } from "../../../lib/reserved";
 import { SKILL_MAX_BYTES } from "../../../lib/constants";
 import { db } from "../../../db";
@@ -36,7 +36,7 @@ function parseFrontmatter(content: string): { name?: string; description?: strin
 
 export default createHandler({
   method: "POST",
-  middleware: [requireGitHubAuth],
+  middleware: [requireAuth],
   schema: inputSchema,
   parseInput: async (req) => {
     const ct = req.headers.get("content-type") ?? "";
@@ -51,7 +51,13 @@ export default createHandler({
     if (RESERVED_SLUGS.has(slug)) {
       throw new HttpError(409, `"${slug}" is a reserved name and cannot be used for a skill.`);
     }
-    const { id: userId, username } = getAuthUser(req)!;
+    const { id: userId, username, githubId } = getAuthUser(req)!;
+    if (isPublic && !githubId) {
+      throw new HttpError(
+        403,
+        "Public skills require a GitHub account. Run `pound signup` to publish publicly, or upload this skill as `--private`."
+      );
+    }
     const { name = slug, description } = parseFrontmatter(content);
     const embedding = await embed(`${name}\n\n${content}`);
 

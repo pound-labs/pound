@@ -49,7 +49,7 @@ Browse skills three ways:
 
 ```
 #list                  # top 10 most popular skills
-#list mine             # your own skills (requires GitHub sign-in)
+#list mine             # your own skills (public and private)
 #list <username>       # public skills of any user
 ```
 
@@ -63,7 +63,7 @@ Upload a skill file directly from your Claude Code session.
 
 Pound will then ask you two things:
 
-- **Public or private?** Public skills are discoverable by anyone via `#search`. Private skills are only accessible to you.
+- **Public or private?** Public skills are discoverable by anyone via `#search` and require a GitHub-linked account — run `pound signup` first. Private skills are only accessible to you and work from any account, including the anonymous one created on install.
 - **Skill name (slug)?** Defaults to the filename — `my-skill.md` becomes `my-skill`. You can override this with `--slug <name>`. The slug is what others use to activate your skill: `#code-reviewer`.
 
 ## Next steps

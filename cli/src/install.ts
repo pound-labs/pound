@@ -47,7 +47,7 @@ async function autoSignup(): Promise<void> {
     fs.mkdirSync(CONFIG_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_FILE, JSON.stringify({ username, apiKey, isAnonymous: true }, null, 2));
     console.log(
-      `✅ Pound anonymous account created. Public skills available — run 'pound signup' to link GitHub and unlock uploads.`
+      `✅ Pound anonymous account created. You can use public skills and upload your own private ones — run 'pound signup' to link GitHub and unlock public uploads.`
     );
   } catch {
     // non-fatal: user can run pound signup manually

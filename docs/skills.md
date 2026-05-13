@@ -6,9 +6,14 @@ Skills are plain Markdown files with instructions for Claude.
 
 When uploading, you choose who can access the skill.
 
-**Public** — visible to everyone, discoverable via `#search`.<br>Good for general-purpose tools you want to share with the community.
+**Public** — visible to everyone, discoverable via `#search`.<br>Good for general-purpose tools you want to share with the community. Requires a GitHub-linked account (`pound signup`) so every public skill has a real author behind it.
 
-**Private** — only you can fetch them, not searchable.<br>Good for personal workflows, team-internal runbooks, or drafts you're not ready to share.
+**Private** — only you can fetch them, not searchable.<br>Good for personal workflows, team-internal runbooks, or drafts you're not ready to share. Available to everyone, including anonymous accounts — no sign-up needed.
+
+| Account type            | Use public skills | Upload private | Upload public |
+| ----------------------- | :---------------: | :------------: | :-----------: |
+| Anonymous (default)     | ✓                 | ✓              | —             |
+| GitHub-linked (`signup`) | ✓                 | ✓              | ✓             |
 
 ## Namespacing
 

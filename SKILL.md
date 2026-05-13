@@ -16,10 +16,10 @@ Respond with:
 > - `#help` — show this help
 > - `#search <query>` — search for skills by description
 > - `#list` — show top 10 most popular skills
-> - `#list mine` — list your own skills (requires GitHub sign-in)
+> - `#list mine` — list your own skills (public and private)
 > - `#list <username>` — list public skills of a specific user
-> - `#add <file-path>` — upload a local skill file (requires GitHub sign-in)
-> - `#create` — create and upload a new skill (requires GitHub sign-in)
+> - `#add <file-path>` — upload a local skill file (private uploads work for anyone; public uploads require `pound signup`)
+> - `#create` — create and upload a new skill (private by default; publishing publicly requires `pound signup`)
 > - `#<skill-name>` — activate a skill (e.g. `#product-manager`)
 > - `#<username>/<skill-name>` — activate a skill from a specific user (e.g. `#frank/search`)
 
@@ -61,8 +61,7 @@ Example format:
 └────┴───────────────────┴──────────┴─────────────────────────────┴────────────────────────────────────────────────────────────┘
 ```
 
-- If `pound list mine` exits non-zero with a message about GitHub sign-in, tell the user: "This command requires a GitHub account. Run `pound signup` in your terminal to link your GitHub and unlock uploads and private skills."
-- If any `pound list` variant exits non-zero for any other reason, show the error and stop.
+- If any `pound list` variant exits non-zero, show the error output and stop.
 
 ---
 
@@ -82,7 +81,8 @@ Upload a local skill file to Pound.
 
 3. Run `pound upload <file-path> --slug <slug> --public|--private` via Bash.
 
-- If the command exits non-zero with a message about GitHub sign-in, tell the user: "To upload a skill you need to signup with Github. Run `pound signup` in your terminal to link your GitHub."
+- Private uploads work for everyone, including anonymous accounts — no sign-in required.
+- If the user chose `--public` and the command exits non-zero with a message about GitHub sign-in, tell them: "Publishing a public skill requires a GitHub account. Run `pound signup` in your terminal to link your GitHub, or re-run with `--private` instead."
 - If the command exits non-zero for any other reason, show the error and stop.
 - On success, respond: "Uploaded as `<username>/<slug>`."
 

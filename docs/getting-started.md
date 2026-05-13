@@ -8,7 +8,7 @@ Pound is a skill registry for Claude Code. Skills are instruction sets that give
 npm i -g pound-cli
 ```
 
-That's it. An account is created automatically — no sign-in required. Open any Claude Code session and you're ready to go.
+That's it. An account is created automatically — no sign-in required. From this account you can search and fetch public skills, and upload your own **private** skills. Open any Claude Code session and you're ready to go.
 
 ## Verify
 
@@ -18,9 +18,9 @@ To see all availabe commands open a Claude Code session and run:
 #help
 ```
 
-## Want to publish or use private skills?
+## Want to publish skills publicly?
 
-Run `pound signup` to link your GitHub account. This unlocks uploads and private skills.
+Run `pound signup` to link your GitHub account. Public uploads are reserved for GitHub-linked accounts so every published skill has a real author behind it. Private uploads do **not** require sign-up.
 
 ## Next steps
 

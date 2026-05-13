@@ -47,13 +47,13 @@ async function ensureConfig(): Promise<Config> {
   return config;
 }
 
-function requireGitHubConfig(
+function requirePublicUploadConfig(
   config: Config | null
 ): asserts config is Config & { isAnonymous: false | undefined } {
-  if (!config) inform("Run `pound signup` to get started.");
+  if (!config) inform("Run `pound signup` to publish public skills.");
   if (config.isAnonymous)
     inform(
-      "This command requires a GitHub account. Run `pound signup` to link your GitHub and unlock uploads and private skills."
+      "Publishing a public skill requires a GitHub account. Run `pound signup` to link your GitHub, or upload as `--private` instead."
     );
 }
 
@@ -225,8 +225,7 @@ export async function cmdGet(skillName: string): Promise<void> {
 }
 
 export async function cmdListMine(): Promise<void> {
-  const config = readConfig();
-  requireGitHubConfig(config);
+  const config = await ensureConfig();
 
   const res = await apiFetch(`${API_BASE}/skills/mine`, {
     headers: { "x-api-key": config.apiKey },
@@ -336,11 +335,17 @@ export async function cmdListPopular(): Promise<void> {
 }
 
 export async function cmdAdd(filePath: string, args: string[]): Promise<void> {
-  const config = readConfig();
-  requireGitHubConfig(config);
-
   const isPublic = args.includes("--public") ? true : args.includes("--private") ? false : null;
   if (isPublic === null) die("Specify --public or --private");
+
+  let config: Config;
+  if (isPublic) {
+    const existing = readConfig();
+    requirePublicUploadConfig(existing);
+    config = existing;
+  } else {
+    config = await ensureConfig();
+  }
 
   const slugIdx = args.indexOf("--slug");
   const slug = slugIdx !== -1 ? args[slugIdx + 1] : path.basename(filePath, ".md");
@@ -363,7 +368,7 @@ function printUsage(): void {
   process.stdout.write(
     [
       "Usage:",
-      "  pound signup                            Link your GitHub account (required for uploads and private skills)",
+      "  pound signup                            Link your GitHub account (required to publish public skills)",
       "  pound search <query>                    Search for skills",
       "  pound get <skill-name>                  Fetch and activate a skill",
       "  pound list                              Show top 10 most popular skills",
