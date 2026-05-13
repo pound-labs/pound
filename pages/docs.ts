@@ -177,10 +177,6 @@ function buildNav(activeSlug?: string): string {
     <a href="/docs/what-is-pound">what is pound?</a>
     <span class="nav-dot"></span>
     <a href="/docs">docs</a>
-    <span class="nav-dot"></span>
-    <a href="/skills">skills</a>
-    <span class="nav-dot"></span>
-    <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
   </div>
   <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false">
     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
@@ -191,8 +187,6 @@ function buildNav(activeSlug?: string): string {
 
 <div class="menu-panel" id="menu-panel" role="menu">
   <a href="/docs/what-is-pound">what is pound?</a>
-  <a href="/skills">skills</a>
-  <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
   <div class="menu-panel-divider"></div>
   <div class="menu-panel-section">Docs</div>
 ${docsLinks}
