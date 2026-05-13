@@ -4,22 +4,22 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-// const API_BASE = "https://pound.sh/v1";
-const API_BASE = "http://localhost:3000/v1";
+const API_BASE = "https://pound.sh/v1";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
-const CLI_VERSION: string = (() => {
+const CLI_VERSION = readCliVersion();
+let latestVersionSeen: string | null = null;
+
+type Config = { username: string; apiKey: string; isAnonymous?: boolean };
+
+function readCliVersion(): string {
   try {
     return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8")).version;
   } catch {
     return "0.0.0";
   }
-})();
-
-let latestVersionSeen: string | null = null;
-
-type Config = { username: string; apiKey: string; isAnonymous?: boolean };
+}
 
 function readConfig(): Config | null {
   try {
@@ -34,41 +34,24 @@ function writeConfig(config: Config): void {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 }
 
-async function ensureConfig(): Promise<Config> {
-  const existing = readConfig();
-  if (existing) return existing;
-
-  const res = await apiFetch(`${API_BASE}/signup/anonymous`, { method: "POST" });
-  const body = await res.text();
-  if (!res.ok) die(friendlyError(res.status, body));
-
-  const { apiKey, username } = JSON.parse(body) as { apiKey: string; username: string };
-  const config: Config = { username, apiKey, isAnonymous: true };
-  writeConfig(config);
-  return config;
-}
-
-function requirePublicUploadConfig(
-  config: Config | null
-): asserts config is Config & { isAnonymous: false | undefined } {
-  if (!config) inform("Run `pound signup` to publish public skills.");
-  if (config.isAnonymous)
-    inform(
-      "Publishing a public skill requires a GitHub account. Run `pound signup` to link your GitHub, or upload as `--private` instead."
-    );
-}
-
 function die(message: string): never {
   process.stdout.write(`${message}\n`);
   process.exit(0);
 }
 
-function inform(message: string): never {
-  process.stdout.write(`${message}\n`);
-  process.exit(0);
+async function ensureConfig(): Promise<Config> {
+  const existing = readConfig();
+  if (existing) return existing;
+  const { apiKey, username } = await apiJson<{ apiKey: string; username: string }>(
+    `${API_BASE}/signup/anonymous`,
+    { method: "POST" }
+  );
+  const config: Config = { username, apiKey, isAnonymous: true };
+  writeConfig(config);
+  return config;
 }
 
-export function friendlyError(status: number, body: string): string {
+function friendlyError(status: number, body: string): string {
   const raw = body.replace(/^#+\s*\d+\s*[—-]\s*/m, "").trim();
   // Show server's message when it's meaningful (covers 4xx and 502/503 with real explanations)
   if (raw && raw.toLowerCase() !== "internal server error") return raw;
@@ -78,15 +61,12 @@ export function friendlyError(status: number, body: string): string {
   return "Something went wrong — please try again later.";
 }
 
-// Higher-order semver compare. Returns negative if a<b, 0 if equal, positive if a>b.
-// Ignores pre-release/build suffixes — we only ship simple X.Y.Z versions.
+// Returns negative if a<b, 0 if equal, positive if a>b. Ignores pre-release suffixes.
 function cmpVersion(a: string, b: string): number {
-  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
-  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
+  const parse = (v: string) => v.split(".").map((n) => parseInt(n, 10) || 0);
+  const [pa, pb] = [parse(a), parse(b)];
   for (let i = 0; i < 3; i++) {
-    const da = pa[i] ?? 0;
-    const db = pb[i] ?? 0;
-    if (da !== db) return da - db;
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
   }
   return 0;
 }
@@ -113,6 +93,15 @@ async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> 
   return res;
 }
 
+async function apiJson<T>(url: string, init: RequestInit & { auth?: string } = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.auth) headers.set("x-api-key", init.auth);
+  const res = await apiFetch(url, { ...init, headers });
+  const body = await res.text();
+  if (!res.ok) die(friendlyError(res.status, body));
+  return JSON.parse(body) as T;
+}
+
 function maybePrintUpdateNotice(): void {
   if (!latestVersionSeen) return;
   if (cmpVersion(CLI_VERSION, latestVersionSeen) >= 0) return;
@@ -130,17 +119,27 @@ function maybePrintUpdateNotice(): void {
 // learns about the upgrade, even when the request itself failed.
 process.on("exit", maybePrintUpdateNotice);
 
-export async function cmdSignup(): Promise<void> {
-  const startRes = await apiFetch(`${API_BASE}/signup/start`, { method: "POST" });
-  const startBody = await startRes.text();
-  if (!startRes.ok) die(friendlyError(startRes.status, startBody));
+function pad(s: string, w: number): string {
+  return s.slice(0, w).padEnd(w);
+}
 
-  const { device_code, user_code, verification_uri, interval } = JSON.parse(startBody) as {
+// Render a table where every column except the last is padded to a fixed width;
+// the last column flows freely (used for variable-length descriptions).
+function table(headers: string[], widths: number[], rows: string[][]): void {
+  const fmt = (cells: string[]) =>
+    cells.map((c, i) => (i < cells.length - 1 ? pad(c, widths[i]) : c)).join("  ");
+  process.stdout.write(`${fmt(headers)}\n`);
+  process.stdout.write(`${widths.map((w) => "-".repeat(w)).join("  ")}\n`);
+  for (const row of rows) process.stdout.write(`${fmt(row)}\n`);
+}
+
+async function cmdSignup(): Promise<void> {
+  const { device_code, user_code, verification_uri, interval } = await apiJson<{
     device_code: string;
     user_code: string;
     verification_uri: string;
     interval: number;
-  };
+  }>(`${API_BASE}/signup/start`, { method: "POST" });
 
   process.stdout.write(`\n🔐 Sign in with GitHub to create your Pound account.\n\n`);
   process.stdout.write(`1. Go to:     ${verification_uri}\n`);
@@ -151,39 +150,25 @@ export async function cmdSignup(): Promise<void> {
 
   while (true) {
     await new Promise((r) => setTimeout(r, pollMs));
-
-    const res = await apiFetch(`${API_BASE}/signup/complete`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device_code }),
-    });
-
-    const body = await res.text();
-    if (!res.ok) die(friendlyError(res.status, body));
-
-    const data = JSON.parse(body) as { pending?: boolean; username?: string; apiKey?: string };
-
+    const data = await apiJson<{ pending?: boolean; username?: string; apiKey?: string }>(
+      `${API_BASE}/signup/complete`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ device_code }),
+      }
+    );
     if (data.pending) continue;
-
     if (!data.username || !data.apiKey) die("Sign-in failed — please try again.");
-
     writeConfig({ username: data.username, apiKey: data.apiKey, isAnonymous: false });
     process.stdout.write(`\n✅ Signed in as ${data.username}. API key saved to ${CONFIG_FILE}\n`);
     return;
   }
 }
 
-export async function cmdSearch(query: string): Promise<void> {
+async function cmdSearch(query: string): Promise<void> {
   const config = await ensureConfig();
-
-  const res = await apiFetch(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, {
-    headers: { "x-api-key": config.apiKey },
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(friendlyError(res.status, body));
-
-  const { results } = JSON.parse(body) as {
+  const { results } = await apiJson<{
     results: Array<{
       slug: string;
       name?: string;
@@ -191,12 +176,9 @@ export async function cmdSearch(query: string): Promise<void> {
       similarity?: number;
       username?: string;
     }>;
-  };
+  }>(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, { auth: config.apiKey });
 
-  if (results.length === 0) {
-    process.stdout.write("No skills found.\n");
-    return;
-  }
+  if (results.length === 0) return void process.stdout.write("No skills found.\n");
 
   results.forEach((skill, i) => {
     const by = skill.username ? ` by ${skill.username}` : "";
@@ -208,102 +190,59 @@ export async function cmdSearch(query: string): Promise<void> {
   });
 }
 
-export async function cmdGet(skillName: string): Promise<void> {
+async function cmdGet(skillName: string): Promise<void> {
   const config = await ensureConfig();
-
   const res = await apiFetch(`${API_BASE}/skills/${skillName}`, {
     headers: { "x-api-key": config.apiKey },
   });
-
   const body = await res.text();
   if (!res.ok) die(friendlyError(res.status, body));
 
   if (latestVersionSeen && cmpVersion(CLI_VERSION, latestVersionSeen) < 0) {
     process.stdout.write(`<!-- pound-cli-update: ${CLI_VERSION} → ${latestVersionSeen} -->\n`);
   }
-
   process.stdout.write(body);
 }
 
-export async function cmdListMine(): Promise<void> {
+async function cmdListMine(): Promise<void> {
   const config = await ensureConfig();
-
-  const res = await apiFetch(`${API_BASE}/skills/mine`, {
-    headers: { "x-api-key": config.apiKey },
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(friendlyError(res.status, body));
-
-  const { skills } = JSON.parse(body) as {
+  const { skills } = await apiJson<{
     skills: Array<{ slug: string; name: string; description: string | null; isPublic: boolean }>;
-  };
+  }>(`${API_BASE}/skills/mine`, { auth: config.apiKey });
 
-  if (skills.length === 0) {
-    process.stdout.write("No skills found.\n");
-    return;
-  }
+  if (skills.length === 0) return void process.stdout.write("No skills found.\n");
 
-  const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
-  const W = { name: 24, slug: 28, visibility: 10, desc: 40 };
-
-  process.stdout.write(
-    `${col("Name", W.name)}  ${col("Slug", W.slug)}  ${col("Visibility", W.visibility)}  Description\n`
+  table(
+    ["Name", "Slug", "Visibility", "Description"],
+    [24, 28, 10, 40],
+    skills.map((s) => [
+      s.name,
+      `${config.username}/${s.slug}`,
+      s.isPublic ? "public" : "private",
+      s.description ?? "",
+    ])
   );
-  process.stdout.write(
-    `${"-".repeat(W.name)}  ${"-".repeat(W.slug)}  ${"-".repeat(W.visibility)}  ${"-".repeat(W.desc)}\n`
-  );
-
-  for (const skill of skills) {
-    process.stdout.write(
-      `${col(skill.name, W.name)}  ${col(`${config.username}/${skill.slug}`, W.slug)}  ${col(skill.isPublic ? "public" : "private", W.visibility)}  ${skill.description ?? ""}\n`
-    );
-  }
 }
 
-export async function cmdListUser(username: string): Promise<void> {
+async function cmdListUser(username: string): Promise<void> {
   const config = await ensureConfig();
-
-  const res = await apiFetch(`${API_BASE}/skills/user?username=${encodeURIComponent(username)}`, {
-    headers: { "x-api-key": config.apiKey },
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(friendlyError(res.status, body));
-
-  const { skills } = JSON.parse(body) as {
+  const { skills } = await apiJson<{
     skills: Array<{ slug: string; name: string; description: string | null }>;
-  };
+  }>(`${API_BASE}/skills/user?username=${encodeURIComponent(username)}`, { auth: config.apiKey });
 
-  if (skills.length === 0) {
-    process.stdout.write(`No public skills found for ${username}.\n`);
-    return;
-  }
+  if (skills.length === 0)
+    return void process.stdout.write(`No public skills found for ${username}.\n`);
 
-  const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
-  const W = { name: 24, slug: 32, desc: 40 };
-
-  process.stdout.write(`${col("Name", W.name)}  ${col("Slug", W.slug)}  Description\n`);
-  process.stdout.write(`${"-".repeat(W.name)}  ${"-".repeat(W.slug)}  ${"-".repeat(W.desc)}\n`);
-
-  for (const skill of skills) {
-    process.stdout.write(
-      `${col(skill.name, W.name)}  ${col(skill.slug, W.slug)}  ${skill.description ?? ""}\n`
-    );
-  }
+  table(
+    ["Name", "Slug", "Description"],
+    [24, 32, 40],
+    skills.map((s) => [s.name, s.slug, s.description ?? ""])
+  );
 }
 
-export async function cmdListPopular(): Promise<void> {
+async function cmdListPopular(): Promise<void> {
   const config = await ensureConfig();
-
-  const res = await apiFetch(`${API_BASE}/skills/popular`, {
-    headers: { "x-api-key": config.apiKey },
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(friendlyError(res.status, body));
-
-  const { skills } = JSON.parse(body) as {
+  const { skills } = await apiJson<{
     skills: Array<{
       slug: string;
       name: string;
@@ -311,84 +250,66 @@ export async function cmdListPopular(): Promise<void> {
       description: string | null;
       fetchCount: number;
     }>;
-  };
+  }>(`${API_BASE}/skills/popular`, { auth: config.apiKey });
 
-  if (skills.length === 0) {
-    process.stdout.write("No skills found.\n");
-    return;
-  }
+  if (skills.length === 0) return void process.stdout.write("No skills found.\n");
 
-  const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
-  const W = { rank: 3, name: 24, slug: 32, desc: 36 };
-
-  process.stdout.write(
-    `${col("#", W.rank)}  ${col("Name", W.name)}  ${col("Slug", W.slug)}  Description\n`
+  table(
+    ["#", "Name", "Slug", "Description"],
+    [3, 24, 32, 36],
+    skills.map((s, i) => [String(i + 1), s.name, s.slug, s.description ?? ""])
   );
-  process.stdout.write(
-    `${"-".repeat(W.rank)}  ${"-".repeat(W.name)}  ${"-".repeat(W.slug)}  ${"-".repeat(W.desc)}\n`
-  );
-
-  skills.forEach((skill, i) => {
-    process.stdout.write(
-      `${col(String(i + 1), W.rank)}  ${col(skill.name, W.name)}  ${col(skill.slug, W.slug)}  ${skill.description ?? ""}\n`
-    );
-  });
 }
 
-export async function cmdAdd(filePath: string, args: string[]): Promise<void> {
+async function cmdAdd(filePath: string, args: string[]): Promise<void> {
   const isPublic = args.includes("--public") ? true : args.includes("--private") ? false : null;
   if (isPublic === null) die("Specify --public or --private");
 
   let config: Config;
   if (isPublic) {
-    const existing = readConfig();
-    requirePublicUploadConfig(existing);
-    config = existing;
+    config = readConfig() ?? die("Run `pound signup` to publish public skills.");
+    if (config.isAnonymous)
+      die(
+        "Publishing a public skill requires a GitHub account. Run `pound signup` to link your GitHub, or upload as `--private` instead."
+      );
   } else {
     config = await ensureConfig();
   }
 
   const slugIdx = args.indexOf("--slug");
   const slug = slugIdx !== -1 ? args[slugIdx + 1] : path.basename(filePath, ".md");
-
   const content = fs.readFileSync(filePath, "utf8");
 
-  const res = await apiFetch(`${API_BASE}/skills/create`, {
+  await apiJson(`${API_BASE}/skills/create`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-api-key": config.apiKey },
+    headers: { "Content-Type": "application/json" },
+    auth: config.apiKey,
     body: JSON.stringify({ slug, content, isPublic }),
   });
-
-  const body = await res.text();
-  if (!res.ok) die(friendlyError(res.status, body));
 
   process.stdout.write(isPublic ? `Added: ${config.username}/${slug}\n` : `Added: ${slug}\n`);
 }
 
-function printUsage(): void {
+function printUsage(): never {
   process.stdout.write(
-    [
-      "Usage:",
-      "  pound signup                            Link your GitHub account (required to publish public skills)",
-      "  pound search <query>                    Search for skills",
-      "  pound get <skill-name>                  Fetch and activate a skill",
-      "  pound list                              Show top 10 most popular skills",
-      "  pound list mine                         List your own skills",
-      "  pound list <username>                   List public skills of a user",
-      "  pound add [file.md] --public|--private [--slug <slug>]",
-      "                                          Add a skill",
-      "",
-    ].join("\n")
+    `Pound commands:
+
+- pound signup — link your GitHub account (required to publish public skills)
+- pound search <query> — search for skills by description
+- pound get <skill-name> — fetch and activate a skill
+- pound list [mine|<username>] — shows top 10 most popular skills, your own skills, or a specific user's public skills
+- pound add <file.md> [--slug <slug>] [--public|--private] — upload a local skill file (private uploads work for anyone; public uploads require \`pound signup\`)
+- pound --version — show the installed CLI version
+- pound --help — show this help
+`
   );
+  process.exit(0);
 }
 
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
 
-  if (cmd === "--version" || cmd === "-v") {
-    process.stdout.write(`${CLI_VERSION}\n`);
-    return;
-  }
+  if (cmd === "--version" || cmd === "-v") return void process.stdout.write(`${CLI_VERSION}\n`);
   if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
   if (cmd === "get" && rest[0]) return cmdGet(rest[0]);
@@ -398,13 +319,7 @@ async function main(): Promise<void> {
     return cmdListUser(rest[0]);
   }
   if (cmd === "add" && rest[0]) return cmdAdd(rest[0], rest.slice(1));
-  if (!cmd || cmd === "--help" || cmd === "-h") {
-    printUsage();
-    process.exit(0);
-  }
-
   printUsage();
-  process.exit(0);
 }
 
 if (require.main === module) {
