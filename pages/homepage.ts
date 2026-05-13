@@ -275,7 +275,6 @@ export function homepage(): Response {
 <body>
 
 <div class="corner tl">
-  <span class="dot"></span>
   <div class="tab-switch">
     <button class="active">human</button>
     <button onclick="location.href='/AGENTS.md'">agents</button>
