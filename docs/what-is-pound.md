@@ -18,4 +18,5 @@ Pound has a built-in flow for creating and iterating on skills. You can referenc
 
 ## What's next
 
+- [Quick Start](/docs/quick-start)
 - [Coming Soon](/docs/coming-soon)

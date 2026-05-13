@@ -492,8 +492,6 @@ export function skillsPage(): Response {
     <span class="nav-dot"></span>
     <a href="/docs">docs</a>
     <span class="nav-dot"></span>
-    <a href="/skills">skills</a>
-    <span class="nav-dot"></span>
     <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
   </div>
   <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false">
@@ -506,7 +504,6 @@ export function skillsPage(): Response {
 <div class="menu-panel" id="menu-panel" role="menu">
   <a href="/docs/what-is-pound">what is pound?</a>
   <a href="/docs">docs</a>
-  <a href="/skills">skills</a>
   <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
 </div>
 
