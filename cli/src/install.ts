@@ -15,7 +15,6 @@ const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 function installSkill(): void {
   fs.mkdirSync(path.dirname(SKILL_DEST), { recursive: true });
   fs.copyFileSync(SKILL_SRC, SKILL_DEST);
-  console.log(`✅ Pound skill installed to ${SKILL_DEST}`);
 }
 
 function installPermissions(): void {
@@ -35,7 +34,6 @@ function installPermissions(): void {
 
   fs.mkdirSync(CLAUDE_DIR, { recursive: true });
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2));
-  console.log(`✅ Pound permissions registered in ${SETTINGS_FILE}`);
 }
 
 async function autoSignup(): Promise<void> {
@@ -46,9 +44,6 @@ async function autoSignup(): Promise<void> {
     const { apiKey, username } = (await res.json()) as { apiKey: string; username: string };
     fs.mkdirSync(CONFIG_DIR, { recursive: true });
     fs.writeFileSync(CONFIG_FILE, JSON.stringify({ username, apiKey, isAnonymous: true }, null, 2));
-    console.log(
-      `✅ Pound anonymous account created. You can use public skills and upload your own private ones — run 'pound signup' to link GitHub and unlock public uploads.`
-    );
   } catch {
     // non-fatal: user can run pound signup manually
   }
