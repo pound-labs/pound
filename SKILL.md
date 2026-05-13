@@ -56,6 +56,8 @@ Example format:
 │ #  │ Name              │ Author   │ Slug                        │ Description                                                │
 ├────┼───────────────────┼──────────┼─────────────────────────────┼────────────────────────────────────────────────────────────┤
 │ 1  │ Product Manager   │ ooootto  │ ooootto/product-manager     │ Holistic product leader who owns the full product lifecy…  │
+├────┼───────────────────┼──────────┼─────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ 2  │ Create Skill      │ ooootto  │ ooootto/create-skill        │ Guides you through creating a Pound skill…                 │
 └────┴───────────────────┴──────────┴─────────────────────────────┴────────────────────────────────────────────────────────────┘
 ```
 
@@ -82,7 +84,9 @@ Upload a local skill file to Pound.
 - Private uploads work for everyone, including anonymous accounts — no sign-in required.
 - If the user chose `--public` and the command exits non-zero with a message about GitHub sign-in, tell them: "Publishing a public skill requires a GitHub account. Run `pound signup` in your terminal to link your GitHub, or re-run with `--private` instead."
 - If the command exits non-zero for any other reason, show the error and stop.
-- On success, respond: "Uploaded as `<username>/<slug>`."
+- On success:
+  - If **private**: respond "Uploaded `<slug>` as a private skill. Activate it anytime with `#<slug>`."
+  - If **public**: respond "Uploaded `<username>/<slug>` as a public skill. Activate it anytime with `#<slug>` or `#<username>/<slug>`."
 
 ---
 
