@@ -306,7 +306,8 @@ ${SHARED_STYLES}
     color: var(--ink);
   }
 
-  .content p code {
+  .content p code,
+  .content li code {
     background: var(--ink-ghost);
     border: 1px solid var(--ink-faint);
     border-radius: 4px;

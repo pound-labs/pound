@@ -4,7 +4,8 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-const API_BASE = "https://pound.sh/v1";
+// const API_BASE = "https://pound.sh/v1";
+const API_BASE = "http://localhost:3000/v1";
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
@@ -361,7 +362,7 @@ export async function cmdAdd(filePath: string, args: string[]): Promise<void> {
   const body = await res.text();
   if (!res.ok) die(friendlyError(res.status, body));
 
-  process.stdout.write(`Added: ${config.username}/${slug}\n`);
+  process.stdout.write(isPublic ? `Added: ${config.username}/${slug}\n` : `Added: ${slug}\n`);
 }
 
 function printUsage(): void {
