@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 import { createHandler } from "../../../lib/handler";
-import { requireGitHubAuth, getAuthUser } from "../../../lib/middleware/auth";
+import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
 import { db } from "../../../db";
 import { skills } from "../../../db/schema";
 
@@ -11,7 +11,7 @@ const inputSchema = z.object({
 
 export default createHandler({
   method: "GET",
-  middleware: [requireGitHubAuth],
+  middleware: [requireAuth],
   schema: inputSchema,
   parseInput: (req) => ({ filter: new URL(req.url).searchParams.get("filter") ?? "all" }),
   handle: async ({ filter }, req) => {

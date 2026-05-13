@@ -6,9 +6,14 @@ Skills are plain Markdown files with instructions for Claude.
 
 When uploading, you choose who can access the skill.
 
-**Public** — visible to everyone, discoverable via `#search`.<br>Good for general-purpose tools you want to share with the community.
+**Public** — visible to everyone, discoverable via `#search`.<br>Good for general-purpose tools you want to share with the community. Requires a GitHub-linked account (`pound signup`) so every public skill has a real author behind it.
 
-**Private** — only you can fetch them, not searchable.<br>Good for personal workflows, team-internal runbooks, or drafts you're not ready to share.
+**Private** — only you can fetch them, not searchable.<br>Good for personal workflows, team-internal runbooks, or drafts you're not ready to share. Available to everyone, including anonymous accounts — no sign-up needed.
+
+| Account type             | Use public skills | Upload private | Upload public |
+| ------------------------ | :---------------: | :------------: | :-----------: |
+| Anonymous (default)      |         ✓         |       ✓        |       —       |
+| GitHub-linked (`signup`) |         ✓         |       ✓        |       ✓       |
 
 ## Namespacing
 
@@ -31,7 +36,7 @@ If you just use the skill name it will either resolve to the most popular skill 
 When you use a short name, Pound checks in this order:
 
 1. **Your own skills** — if you own a private or public skill with that name, it loads first, always.
-2. **Most-used public skill** — if no private match, Pound picks the most popular public skill with that name.
+2. **Most-used public skill** — if no match of your own skill, Pound picks the most popular public skill with that name.
 3. **Explicit namespace** — use `#username/skill-name` to skip resolution and target someone's skill directly.
 
 ### Example

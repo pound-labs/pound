@@ -68,6 +68,6 @@ Wait for their answer. Then run:
 pound add <filename> --slug <slug> --public|--private
 ```
 
-- On success, respond: "Added as `<username>/<slug>`. Activate it anytime with `#<slug>`."
+- On success: delete the local file immediately with `rm <filename>` via Bash, then respond: "Added as `<username>/<slug>`. Activate it anytime with `#<slug>`."
 - If the command fails with a GitHub sign-in error, tell the user: "To add a skill you need to sign in. Run `pound signup` in your terminal."
 - If it fails for any other reason, show the error and stop.
