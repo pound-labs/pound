@@ -4,14 +4,14 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-// const API_BASE = "https://pound.sh/v1";
-const API_BASE = "http://localhost:3000/v1";
+const API_BASE = "https://pound.sh/v1";
 const CLAUDE_DIR = path.join(os.homedir(), ".claude");
 const SETTINGS_FILE = path.join(CLAUDE_DIR, "settings.json");
 const SKILL_DEST = path.join(CLAUDE_DIR, "skills", "pound", "SKILL.md");
 const SKILL_SRC = path.join(__dirname, "..", "SKILL.md");
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
+const PERMISSION = "Bash(pound *)";
 
 function installSkill(): void {
   fs.mkdirSync(path.dirname(SKILL_DEST), { recursive: true });
@@ -19,18 +19,16 @@ function installSkill(): void {
 }
 
 function installPermissions(): void {
-  let settings: Record<string, any> = {};
+  let settings: { permissions?: { allow?: string[] } } = {};
   try {
     settings = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8"));
   } catch {
     // file doesn't exist or is invalid — start fresh
   }
 
-  const allow: string[] = settings.permissions?.allow ?? [];
-  const toAdd = ["Bash(pound *)"];
-  const missing = toAdd.filter((p) => !allow.includes(p));
-  if (missing.length > 0) {
-    settings.permissions = { ...settings.permissions, allow: [...allow, ...missing] };
+  const allow = settings.permissions?.allow ?? [];
+  if (!allow.includes(PERMISSION)) {
+    settings.permissions = { ...settings.permissions, allow: [...allow, PERMISSION] };
   }
 
   fs.mkdirSync(CLAUDE_DIR, { recursive: true });
