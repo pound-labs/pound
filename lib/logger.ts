@@ -7,8 +7,10 @@
 //   2. Every log line carries the same per-request context (request id,
 //      method, path, user) without callers having to thread it through.
 //      Context is bound to the Request object via a WeakMap.
-//   3. One line of JSON per event (NDJSON) for production. Pretty-printed
-//      for local dev. Either way, the shape is stable and machine-parseable.
+//   3. Routing: every event is shipped to Axiom. In dev mode, events are
+//      also pretty-printed to stdout/stderr for local visibility.
+
+import { shipToAxiom } from "./axiom";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
@@ -18,12 +20,7 @@ const LEVEL_ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, e
 
 const envLevel = (process.env.LOG_LEVEL ?? "info").toLowerCase() as LogLevel;
 const MIN_LEVEL = LEVEL_ORDER[envLevel] ?? LEVEL_ORDER.info;
-// Pretty mode: human-readable colored output. Opt out with LOG_PRETTY=0 for
-// production-style NDJSON. Defaults to pretty whenever NODE_ENV isn't
-// "production" (covers "dev", "development", "test", unset, etc.).
-const PRETTY = process.env.LOG_PRETTY === "0"
-  ? false
-  : process.env.LOG_PRETTY === "1" || process.env.NODE_ENV !== "production";
+const DEV = process.env.NODE_ENV === "dev";
 
 const COLOR: Record<LogLevel, string> = {
   debug: "\x1b[90m", // gray
@@ -35,11 +32,15 @@ const DIM = "\x1b[2m";
 const BOLD = "\x1b[1m";
 const RESET = "\x1b[0m";
 
-// Pretty-formatter helpers. Stack traces and error messages get pulled out and
+// Pretty-formatter. Stack traces and error messages get pulled out and
 // rendered as their own indented block so they stay legible instead of being
 // crushed into a single JSON string with escaped newlines.
-function formatPretty(level: LogLevel, event: string, context: LogContext): string {
-  const timestamp = new Date().toISOString();
+function formatPretty(
+  level: LogLevel,
+  event: string,
+  context: LogContext,
+  timestamp: string
+): string {
   const head = `${COLOR[level]}${level.toUpperCase().padEnd(5)}${RESET}`;
   const tag = `${BOLD}${event}${RESET}`;
 
@@ -71,21 +72,18 @@ function formatPretty(level: LogLevel, event: string, context: LogContext): stri
   return line;
 }
 
-function format(level: LogLevel, event: string, context: LogContext): string {
-  if (!PRETTY) {
-    return JSON.stringify({ timestamp: new Date().toISOString(), level, event, ...context });
-  }
-  return formatPretty(level, event, context);
-}
-
 function emit(level: LogLevel, event: string, context: LogContext): void {
   if (LEVEL_ORDER[level] < MIN_LEVEL) return;
-  const line = format(level, event, context);
-  if (level === "error" || level === "warn") {
-    process.stderr.write(line + "\n");
-  } else {
-    process.stdout.write(line + "\n");
+  const timestamp = new Date().toISOString();
+  if (DEV) {
+    const line = formatPretty(level, event, context, timestamp);
+    if (level === "error" || level === "warn") {
+      process.stderr.write(line + "\n");
+    } else {
+      process.stdout.write(line + "\n");
+    }
   }
+  shipToAxiom({ timestamp, level, event, ...context });
 }
 
 export class Logger {
