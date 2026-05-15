@@ -17,7 +17,7 @@ const inputSchema = z.object({
       /^[a-z0-9]+(-[a-z0-9]+)*$/,
       "Slug may only contain lowercase letters, numbers, and hyphens"
     ),
-  content: z.string().min(1).max(SKILL_MAX_BYTES, "Skill content exceeds the 24KB limit"),
+  content: z.string().min(1), /* .max(SKILL_MAX_BYTES, "Skill content exceeds the 24KB limit"), */
   isPublic: z.boolean().default(false),
 });
 

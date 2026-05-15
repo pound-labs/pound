@@ -1,6 +1,6 @@
 import { readFileSync } from "fs";
 import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
+// import { bodyLimit } from "hono/body-limit";
 import { homepage } from "./pages/homepage";
 import { docsPage } from "./pages/docs";
 import { skillsPage } from "./pages/skills";
@@ -40,8 +40,9 @@ app.get("/v1/skills/popular", (c) => popular(c.req.raw));
 // This middleware checks the Content-Length middleware and only throws if it exceeds the set limit.
 // We have a check in the actual handler which uses zod, but that loads the whole payload into
 // memory which might cause issue. revisit this later
-app.post("/v1/skills/create", bodyLimit({ maxSize: SKILL_MAX_BYTES }), (c) =>
-  createSkill(c.req.raw)
+app.post(
+  "/v1/skills/create",
+  /* bodyLimit({ maxSize: SKILL_MAX_BYTES }), */ (c) => createSkill(c.req.raw)
 );
 app.get("/v1/skills/*", (c) => skill(c.req.raw));
 
