@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { createHandler, HttpError } from "../../../lib/handler";
-import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
-import { RESERVED_SLUGS } from "../../../lib/reserved";
-import { SKILL_MAX_BYTES } from "../../../lib/constants";
-import { db } from "../../../db";
-import { skills } from "../../../db/schema";
-import { embed } from "../../../lib/embed";
-import { getLogger } from "../../../lib/logger";
+import { createHandler, HttpError } from "../../../../lib/handler";
+import { requireAuth, getAuthUser } from "../../../../lib/middleware/auth";
+import { RESERVED_SLUGS } from "../../../../lib/reserved";
+import { SKILL_MAX_BYTES } from "../../../../lib/constants";
+import { db } from "../../../../db";
+import { skills } from "../../../../db/schema";
+import { embed } from "../../../../lib/embed";
+import { getLogger } from "../../../../lib/logger";
 
 const inputSchema = z.object({
   slug: z
@@ -17,10 +17,7 @@ const inputSchema = z.object({
       /^[a-z0-9]+(-[a-z0-9]+)*$/,
       "Slug may only contain lowercase letters, numbers, and hyphens"
     ),
-  content: z
-    .string()
-    .min(1)
-    .max(SKILL_MAX_BYTES, "Skill content exceeds the 24KB limit"),
+  content: z.string().min(1).max(SKILL_MAX_BYTES, "Skill content exceeds the 24KB limit"),
   isPublic: z.boolean().default(false),
 });
 
@@ -40,7 +37,8 @@ export default createHandler({
   schema: inputSchema,
   parseInput: async (req) => {
     const ct = req.headers.get("content-type") ?? "";
-    if (!ct.includes("application/json")) throw new HttpError(415, "Content-Type must be application/json");
+    if (!ct.includes("application/json"))
+      throw new HttpError(415, "Content-Type must be application/json");
     try {
       return await req.json();
     } catch {

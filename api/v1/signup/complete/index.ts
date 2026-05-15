@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { createHandler, HttpError } from "../../../lib/handler";
-import { db } from "../../../db";
-import { users } from "../../../db/schema";
-import { hashApiKey } from "../../../lib/crypto";
-import { getLogger } from "../../../lib/logger";
+import { createHandler, HttpError } from "../../../../lib/handler";
+import { db } from "../../../../db";
+import { users } from "../../../../db/schema";
+import { hashApiKey } from "../../../../lib/crypto";
+import { getLogger } from "../../../../lib/logger";
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID!;
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET!;

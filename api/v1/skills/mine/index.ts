@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
-import { createHandler } from "../../../lib/handler";
-import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
-import { db } from "../../../db";
-import { skills } from "../../../db/schema";
+import { createHandler } from "../../../../lib/handler";
+import { requireAuth, getAuthUser } from "../../../../lib/middleware/auth";
+import { db } from "../../../../db";
+import { skills } from "../../../../db/schema";
 
 const inputSchema = z.object({
   filter: z.enum(["all", "public", "private"]).default("all"),

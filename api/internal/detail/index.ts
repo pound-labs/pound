@@ -27,13 +27,7 @@ export default createHandler({
       })
       .from(skills)
       .innerJoin(users, eq(users.id, skills.userId))
-      .where(
-        and(
-          eq(users.username, username),
-          eq(skills.slug, slug),
-          eq(skills.isPublic, true)
-        )
-      )
+      .where(and(eq(users.username, username), eq(skills.slug, slug), eq(skills.isPublic, true)))
       .limit(1);
 
     if (!row) throw new HttpError(404, "Skill not found");
