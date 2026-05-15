@@ -49,6 +49,8 @@ On success, render the results inside a fenced code block as a plain-text box-dr
 - **`#list mine`**: Name | Slug | Visibility | Description
 - **`#list <username>`**: Name | Slug | Description
 
+For `#list mine`, the Slug column shows only the bare skill slug (e.g. `my-skill`), never the `username/skill` form — users without a proper sign-up have an auto-generated username that cannot be used to fetch skills. After the table, always add: "Use `#<skill>` to activate any of these."
+
 Example format:
 
 ```
