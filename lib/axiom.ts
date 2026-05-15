@@ -8,7 +8,7 @@
 // AXIOM_API_KEY is required outside of dev: a missing key throws at import
 // so misconfigured deploys fail loudly instead of dropping logs silently.
 
-const AXIOM_DATASET = process.env.AXIOM_DATASET ?? "pound";
+const AXIOM_DATASET = process.env.AXIOM_DATASET ?? "staging";
 const AXIOM_URL = process.env.AXIOM_URL ?? "https://us-east-1.aws.edge.axiom.co";
 const AXIOM_DEBUG = process.env.AXIOM_DEBUG === "1";
 const DEV = process.env.NODE_ENV === "dev";
