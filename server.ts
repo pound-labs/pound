@@ -63,6 +63,22 @@ app.get(
   () => new Response(agentsMd, { headers: { "Content-Type": "text/plain; charset=utf-8" } })
 );
 
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="7" fill="#f4f0e8"/>
+  <rect x="10" y="5" width="2.5" height="22" rx="1.25" fill="#1a1712"/>
+  <rect x="19.5" y="5" width="2.5" height="22" rx="1.25" fill="#1a1712"/>
+  <rect x="8" y="11" width="16" height="2.5" rx="1.25" fill="#1a1712"/>
+  <rect x="8" y="18.5" width="16" height="2.5" rx="1.25" fill="#1a1712"/>
+</svg>`;
+
+app.get("/favicon.svg", () => new Response(FAVICON_SVG, {
+  headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
+}));
+
+app.get("/robots.txt", () => new Response("User-agent: *\nAllow: /\n", {
+  headers: { "Content-Type": "text/plain" },
+}));
+
 app.notFound((c) => {
   const { method } = c.req;
   const { pathname } = new URL(c.req.url);
