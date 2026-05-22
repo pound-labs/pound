@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { createHandler, HttpError } from "../../../../lib/handler";
-import { requireAuth, getAuthUser } from "../../../../lib/middleware/auth";
-import { RESERVED_SLUGS } from "../../../../lib/reserved";
-import { SKILL_MAX_BYTES } from "../../../../lib/constants";
-import { db } from "../../../../db";
-import { skills } from "../../../../db/schema";
-import { embed } from "../../../../lib/embed";
-import { getLogger } from "../../../../lib/logger";
+import { createHandler, HttpError } from "@/lib/handler";
+import { requireAuth, getAuthUser } from "@/lib/middleware/auth";
+import { RESERVED_SLUGS } from "@/lib/reserved";
+import { SKILL_MAX_BYTES } from "@/lib/constants";
+import { db } from "@/db";
+import { skills } from "@/db/schema";
+import { embed } from "@/lib/embed";
+import { getLogger } from "@/lib/logger";
 
 const inputSchema = z.object({
   slug: z

@@ -1,5 +1,5 @@
-import { HttpError, Middleware } from "../handler";
-import { RESERVED_SLUGS } from "../reserved";
+import { HttpError, Middleware } from "@/lib/handler";
+import { RESERVED_SLUGS } from "@/lib/reserved";
 
 export function reservedSlug(getSlug: (req: Request) => Promise<string> | string): Middleware {
   return async (req) => {

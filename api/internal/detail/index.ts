@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
-import { createHandler, HttpError } from "../../../lib/handler";
-import { db } from "../../../db";
-import { skills, users } from "../../../db/schema";
+import { createHandler, HttpError } from "@/lib/handler";
+import { db } from "@/db";
+import { skills, users } from "@/db/schema";
 
 const inputSchema = z.object({
   username: z.string().min(1),

@@ -145,3 +145,4 @@ cli/SKILL.md
 cli/dist/
 
 .claude*
+.claude/settings.local.json

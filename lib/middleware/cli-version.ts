@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import type { MiddlewareHandler } from "hono";
-import { MIN_CLI_VERSION } from "../constants";
-import { bindRequestContext, getLogger } from "../logger";
+import { MIN_CLI_VERSION } from "@/lib/constants";
+import { bindRequestContext, getLogger } from "@/lib/logger";
 
 const cliPkg = JSON.parse(
   readFileSync(new URL("../../cli/package.json", import.meta.url), "utf-8")

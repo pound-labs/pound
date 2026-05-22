@@ -1,6 +1,6 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getConnInfo } from "hono/bun";
-import { bindRequestContext, getLogger, serializeError } from "../logger";
+import { bindRequestContext, getLogger, serializeError } from "@/lib/logger";
 
 // Top-level request middleware.
 //
