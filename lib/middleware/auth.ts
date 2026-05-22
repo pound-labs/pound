@@ -1,9 +1,9 @@
-import { db } from "../../db";
-import { users } from "../../db/schema";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { HttpError, Middleware } from "../handler";
-import { hashApiKey } from "../crypto";
-import { bindRequestContext, getLogger } from "../logger";
+import { HttpError, Middleware } from "@/lib/handler";
+import { hashApiKey } from "@/lib/crypto";
+import { bindRequestContext, getLogger } from "@/lib/logger";
 
 type AuthUser = { id: number; username: string; githubId: string | null };
 

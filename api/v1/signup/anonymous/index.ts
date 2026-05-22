@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { createHandler } from "../../../../lib/handler";
-import { db } from "../../../../db";
-import { users } from "../../../../db/schema";
-import { hashApiKey } from "../../../../lib/crypto";
-import { getLogger } from "../../../../lib/logger";
+import { createHandler } from "@/lib/handler";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { hashApiKey } from "@/lib/crypto";
+import { getLogger } from "@/lib/logger";
 
 export default createHandler({
   method: "POST",

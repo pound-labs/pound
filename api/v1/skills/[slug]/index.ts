@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { createHandler, HttpError } from "../../../../lib/handler";
-import { requireAuth, getAuthUser } from "../../../../lib/middleware/auth";
-import { usernameSchema } from "../../../../lib";
-import { db } from "../../../../db";
-import { skills, users } from "../../../../db/schema";
+import { createHandler, HttpError } from "@/lib/handler";
+import { requireAuth, getAuthUser } from "@/lib/middleware/auth";
+import { usernameSchema } from "@/lib";
+import { db } from "@/db";
+import { skills, users } from "@/db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
-import { getLogger } from "../../../../lib/logger";
-import { getAdminSkill } from "../../../../lib/admin-skills";
+import { getLogger } from "@/lib/logger";
+import { getAdminSkill } from "@/lib/admin-skills";
 
 const slugSchema = z
   .string()

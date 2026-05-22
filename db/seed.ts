@@ -1,7 +1,7 @@
 import { db } from "./index";
 import { users, skills } from "./schema";
-import { embed } from "../lib/embed";
-import { hashApiKey } from "../lib/crypto";
+import { embed } from "@/lib/embed";
+import { hashApiKey } from "@/lib/crypto";
 
 const seedUsers = [
   {

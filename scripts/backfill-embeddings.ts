@@ -1,7 +1,7 @@
 import { isNull, eq } from "drizzle-orm";
-import { db } from "../db";
-import { skills } from "../db/schema";
-import { embed } from "../lib/embed";
+import { db } from "@/db";
+import { skills } from "@/db/schema";
+import { embed } from "@/lib/embed";
 
 const BATCH_SIZE = 20;
 
