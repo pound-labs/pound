@@ -1,0 +1,23 @@
+name: Deploy Staging
+on:
+  push:
+    branches:
+      - staging
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to VPS (staging)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            cd ~/pound-staging
+            git pull
+            cd ~/pound
+            docker-compose build app-staging
+            docker-compose run --rm app-staging bun run db:migrate
+            docker-compose up -d app-staging

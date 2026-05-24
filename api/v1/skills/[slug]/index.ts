@@ -1,11 +1,13 @@
 import { z } from "zod";
-import { createHandler, HttpError } from "../../../lib/handler";
-import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
-import { usernameSchema } from "../../../lib";
-import { db } from "../../../db";
-import { skills, users } from "../../../db/schema";
+import { createHandler, HttpError } from "@/lib/handler";
+import { requireAuth, getAuthUser } from "@/lib/middleware/auth";
+import { usernameSchema } from "@/lib";
+import { db } from "@/db";
+import { skills, users } from "@/db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
-import { isZip, wrapPlaintextAsZip } from "../../../lib/bundle";
+import { getLogger } from "@/lib/logger";
+import { getAdminSkill } from "@/lib/admin-skills";
+import { isZip, wrapPlaintextAsZip } from "@/lib/bundle";
 
 const slugSchema = z
   .string()
@@ -26,6 +28,16 @@ function toBuffer(value: Buffer | Uint8Array | string | null | undefined): Buffe
   return null;
 }
 
+function zipResponse(bundle: Buffer): Response {
+  return new Response(new Blob([new Uint8Array(bundle)], { type: "application/zip" }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Length": String(bundle.byteLength),
+    },
+  });
+}
+
 export default createHandler({
   method: "GET",
   schema: inputSchema,
@@ -40,6 +52,20 @@ export default createHandler({
   },
   handle: async (input, req) => {
     const authUser = getAuthUser(req)!;
+
+    if (input.type === "plain") {
+      const adminContent = getAdminSkill(input.slug);
+      if (adminContent !== null) {
+        const adminBundle = wrapPlaintextAsZip(adminContent);
+        getLogger(req).info("skill.fetch", {
+          source: "admin",
+          slug: input.slug,
+          bytes: adminBundle.byteLength,
+        });
+        return zipResponse(adminBundle);
+      }
+    }
+
     let skill;
 
     if (input.type === "namespaced") {
@@ -47,11 +73,13 @@ export default createHandler({
         .select({ skill: skills })
         .from(skills)
         .innerJoin(users, eq(users.id, skills.userId))
-        .where(and(
-          eq(users.username, input.username),
-          eq(skills.slug, input.slug),
-          or(eq(skills.isPublic, true), eq(skills.userId, authUser.id))
-        ))
+        .where(
+          and(
+            eq(users.username, input.username),
+            eq(skills.slug, input.slug),
+            or(eq(skills.isPublic, true), eq(skills.userId, authUser.id))
+          )
+        )
         .limit(1);
       skill = row?.skill;
     } else {
@@ -76,6 +104,7 @@ export default createHandler({
 
     if (!skill) {
       const label = input.type === "namespaced" ? `${input.username}/${input.slug}` : input.slug;
+      getLogger(req).info("skill.miss", { lookup: input.type, label });
       throw new HttpError(
         404,
         `**${label}** does not exist in the Pound registry.\n\nTry searching for a similar skill with \`#search <query>\`.`
@@ -83,10 +112,11 @@ export default createHandler({
     }
 
     let bundle = toBuffer(skill.bundle);
+    let migrated = false;
     if (!bundle || !isZip(bundle)) {
       const plaintext = (skill as { content?: string | null }).content ?? "";
       bundle = wrapPlaintextAsZip(plaintext);
-      // Lazy migration: re-store as ZIP
+      migrated = true;
       db.update(skills)
         .set({ bundle, content: null })
         .where(eq(skills.id, skill.id))
@@ -98,12 +128,15 @@ export default createHandler({
       .where(eq(skills.id, skill.id))
       .catch(() => {});
 
-    return new Response(new Blob([new Uint8Array(bundle)], { type: "application/zip" }), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/zip",
-        "Content-Length": String(bundle.byteLength),
-      },
+    getLogger(req).info("skill.fetch", {
+      lookup: input.type,
+      slug: skill.slug,
+      ownerId: skill.userId,
+      isPublic: skill.isPublic,
+      bytes: bundle.byteLength,
+      migrated,
     });
+
+    return zipResponse(bundle);
   },
 });

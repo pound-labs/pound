@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
-import { createHandler, HttpError } from "../../../lib/handler";
-import { db } from "../../../db";
-import { skills, users } from "../../../db/schema";
-import { isZip, readSkillMdFromZip } from "../../../lib/bundle";
+import { createHandler, HttpError } from "@/lib/handler";
+import { db } from "@/db";
+import { skills, users } from "@/db/schema";
+import { isZip, readSkillMdFromZip } from "@/lib/bundle";
 
 const inputSchema = z.object({
   username: z.string().min(1),
@@ -29,13 +29,7 @@ export default createHandler({
       })
       .from(skills)
       .innerJoin(users, eq(users.id, skills.userId))
-      .where(
-        and(
-          eq(users.username, username),
-          eq(skills.slug, slug),
-          eq(skills.isPublic, true)
-        )
-      )
+      .where(and(eq(users.username, username), eq(skills.slug, slug), eq(skills.isPublic, true)))
       .limit(1);
 
     if (!row) throw new HttpError(404, "Skill not found");

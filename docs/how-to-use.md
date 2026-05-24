@@ -25,7 +25,7 @@ Search the registry by describing the skill you are looking for. Returns the mos
 #search git workflow
 ```
 
-You can activate multiple skills in one session — just run `#<skill-name>` again with a different skill.
+You can activate and combine multiple skills simultaneously in one session — just run <br>`#<skill-name>` again with a different skill.
 
 ## #create
 
@@ -43,27 +43,27 @@ The flow works like this:
 4. Once you're happy with it, you choose if the skill should be public or private
 5. It uploads it to Pound automatically
 
-## #all
+## #list
 
-List your skills. Optionally filter by visibility.
+Browse skills three ways:
 
 ```
-#all
-#all public
-#all private
+#list                  # top 10 most popular skills
+#list mine             # your own skills (public and private)
+#list <username>       # public skills of any user
 ```
 
-## #upload
+## #add
 
 Upload a skill file directly from your Claude Code session.
 
 ```
-#upload ./my-skill.md
+#add ./my-skill.md
 ```
 
 Pound will then ask you two things:
 
-- **Public or private?** Public skills are discoverable by anyone via `#search`. Private skills are only accessible to you.
+- **Public or private?** Public skills are discoverable by anyone via `#search` and require a GitHub-linked account — run `pound signup` first. Private skills are only accessible to you and work from any account, including the anonymous one created on install.
 - **Skill name (slug)?** Defaults to the filename — `my-skill.md` becomes `my-skill`. You can override this with `--slug <name>`. The slug is what others use to activate your skill: `#code-reviewer`.
 
 ## Next steps

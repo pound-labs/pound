@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { createHandler, HttpError } from "../../../lib/handler";
-import { requireAuth, getAuthUser } from "../../../lib/middleware/auth";
-import { RESERVED_SLUGS } from "../../../lib/reserved";
-import { SKILL_MAX_BYTES } from "../../../lib/constants";
-import { db } from "../../../db";
-import { skills } from "../../../db/schema";
-import { embed } from "../../../lib/embed";
-import { isZip, hasSkillMdAtRoot, readSkillMdFromZip } from "../../../lib/bundle";
+import { createHandler, HttpError } from "@/lib/handler";
+import { requireAuth, getAuthUser } from "@/lib/middleware/auth";
+import { RESERVED_SLUGS } from "@/lib/reserved";
+import { SKILL_MAX_BYTES } from "@/lib/constants";
+import { db } from "@/db";
+import { skills } from "@/db/schema";
+import { embed } from "@/lib/embed";
+import { getLogger } from "@/lib/logger";
+import { isZip, hasSkillMdAtRoot, readSkillMdFromZip } from "@/lib/bundle";
 
 const inputSchema = z.object({
   slug: z
@@ -80,7 +81,13 @@ export default createHandler({
     if (RESERVED_SLUGS.has(slug)) {
       throw new HttpError(409, `"${slug}" is a reserved name and cannot be used for a skill.`);
     }
-    const { id: userId, username } = getAuthUser(req)!;
+    const { id: userId, username, githubId } = getAuthUser(req)!;
+    if (isPublic && !githubId) {
+      throw new HttpError(
+        403,
+        "Public skills require a GitHub account. Run `pound signup` to publish publicly, or upload this skill as `--private`."
+      );
+    }
 
     const skillMd = (await readSkillMdFromZip(bundle)) ?? "";
     const { name = slug, description } = parseFrontmatter(skillMd);
@@ -93,6 +100,12 @@ export default createHandler({
         target: [skills.userId, skills.slug],
         set: { name, description, content: null, bundle, isPublic, embedding, updatedAt: new Date() },
       });
+
+    getLogger(req).info("skill.upsert", {
+      slug,
+      isPublic,
+      bytes: bundle.byteLength,
+    });
 
     return { slug: `${username}/${slug}`, isPublic };
   },

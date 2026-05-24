@@ -21,6 +21,7 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   githubId: text("github_id").unique(),
+  githubSignedUpAt: timestamp("github_signed_up_at"),
   apiKeyHash: text("api_key_hash").notNull().unique(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

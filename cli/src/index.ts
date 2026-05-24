@@ -1,22 +1,46 @@
 #!/usr/bin/env node
 
-import { getApiBase, getConfigFile, readConfig, writeConfig, die, parseError } from "./config";
+import {
+  Config,
+  die,
+  ensureConfig,
+  getApiBase,
+  getConfigFile,
+  readConfig,
+  writeConfig,
+} from "./config";
+import { apiFetch, apiJson, getCliVersion, maybePrintUpdateNotice } from "./api";
 import { cmdGet } from "./cmd-get";
 import { cmdUpload } from "./cmd-upload";
 
 const API_BASE = getApiBase();
+const CLI_VERSION = getCliVersion();
+
+// Run on every exit path so an old client always learns about the upgrade,
+// even when the request itself failed.
+process.on("exit", maybePrintUpdateNotice);
+
+function pad(s: string, w: number): string {
+  return s.slice(0, w).padEnd(w);
+}
+
+// Render a table where every column except the last is padded to a fixed width;
+// the last column flows freely (used for variable-length descriptions).
+function table(headers: string[], widths: number[], rows: string[][]): void {
+  const fmt = (cells: string[]) =>
+    cells.map((c, i) => (i < cells.length - 1 ? pad(c, widths[i]) : c)).join("  ");
+  process.stdout.write(`${fmt(headers)}\n`);
+  process.stdout.write(`${widths.map((w) => "-".repeat(w)).join("  ")}\n`);
+  for (const row of rows) process.stdout.write(`${fmt(row)}\n`);
+}
 
 async function cmdSignup(): Promise<void> {
-  const startRes = await fetch(`${API_BASE}/signup/start`, { method: "POST" });
-  const startBody = await startRes.text();
-  if (!startRes.ok) die(`Signup start failed — ${parseError(startRes.status, startBody)}`);
-
-  const { device_code, user_code, verification_uri, interval } = JSON.parse(startBody) as {
+  const { device_code, user_code, verification_uri, interval } = await apiJson<{
     device_code: string;
     user_code: string;
     verification_uri: string;
     interval: number;
-  };
+  }>(`${API_BASE}/signup/start`, { method: "POST" });
 
   process.stdout.write(`\n🔐 Sign in with GitHub to create your Pound account.\n\n`);
   process.stdout.write(`1. Go to:     ${verification_uri}\n`);
@@ -27,40 +51,25 @@ async function cmdSignup(): Promise<void> {
 
   while (true) {
     await new Promise((r) => setTimeout(r, pollMs));
-
-    const res = await fetch(`${API_BASE}/signup/complete`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device_code }),
-    });
-
-    const body = await res.text();
-    if (!res.ok) die(`Signup failed — ${parseError(res.status, body)}`);
-
-    const data = JSON.parse(body) as { pending?: boolean; username?: string; apiKey?: string };
-
+    const data = await apiJson<{ pending?: boolean; username?: string; apiKey?: string }>(
+      `${API_BASE}/signup/complete`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ device_code }),
+      }
+    );
     if (data.pending) continue;
-
-    if (!data.username || !data.apiKey) die("Unexpected response from server");
-
-    writeConfig({ username: data.username, apiKey: data.apiKey });
+    if (!data.username || !data.apiKey) die("Sign-in failed — please try again.");
+    writeConfig({ username: data.username, apiKey: data.apiKey, isAnonymous: false });
     process.stdout.write(`\n✅ Signed in as ${data.username}. API key saved to ${getConfigFile()}\n`);
     return;
   }
 }
 
 async function cmdSearch(query: string): Promise<void> {
-  const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
-
-  const res = await fetch(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, {
-    headers: { "x-api-key": config.apiKey },
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(`Search failed — ${parseError(res.status, body)}`);
-
-  const { results } = JSON.parse(body) as {
+  const config = await ensureConfig();
+  const { results } = await apiJson<{
     results: Array<{
       slug: string;
       name?: string;
@@ -68,12 +77,9 @@ async function cmdSearch(query: string): Promise<void> {
       similarity?: number;
       username?: string;
     }>;
-  };
+  }>(`${API_BASE}/skills?q=${encodeURIComponent(query)}`, { auth: config.apiKey });
 
-  if (results.length === 0) {
-    process.stdout.write("No skills found.\n");
-    return;
-  }
+  if (results.length === 0) return void process.stdout.write("No skills found.\n");
 
   results.forEach((skill, i) => {
     const by = skill.username ? ` by ${skill.username}` : "";
@@ -85,98 +91,125 @@ async function cmdSearch(query: string): Promise<void> {
   });
 }
 
-async function cmdAll(filter: string = "all"): Promise<void> {
-  const config = readConfig();
-  if (!config) die("Not signed up. Run: pound signup");
-
-  if (!["all", "public", "private"].includes(filter)) {
-    die(`Invalid filter "${filter}". Use: all, public, private`);
-  }
-
-  const res = await fetch(`${API_BASE}/skills/mine?filter=${filter}`, {
-    headers: { "x-api-key": config.apiKey },
-  });
-
-  const body = await res.text();
-  if (!res.ok) die(`Failed to list skills — ${parseError(res.status, body)}`);
-
-  const { skills } = JSON.parse(body) as {
+async function cmdListMine(): Promise<void> {
+  const config = await ensureConfig();
+  const { skills } = await apiJson<{
     skills: Array<{ slug: string; name: string; description: string | null; isPublic: boolean }>;
-  };
+  }>(`${API_BASE}/skills/mine`, { auth: config.apiKey });
 
-  if (skills.length === 0) {
-    process.stdout.write("No skills found.\n");
-    return;
-  }
+  if (skills.length === 0) return void process.stdout.write("No skills found.\n");
 
-  const col = (s: string, w: number) => s.slice(0, w).padEnd(w);
-  const W = { name: 24, slug: 28, visibility: 8, desc: 40 };
-
-  process.stdout.write(
-    `${col("Name", W.name)}  ${col("Slug", W.slug)}  ${col("Visibility", W.visibility)}  Description\n`
+  table(
+    ["Name", "Slug", "Visibility", "Description"],
+    [24, 28, 10, 40],
+    skills.map((s) => [
+      s.name,
+      `${config.username}/${s.slug}`,
+      s.isPublic ? "public" : "private",
+      s.description ?? "",
+    ])
   );
-  process.stdout.write(
-    `${"-".repeat(W.name)}  ${"-".repeat(W.slug)}  ${"-".repeat(W.visibility)}  ${"-".repeat(W.desc)}\n`
-  );
-
-  for (const skill of skills) {
-    process.stdout.write(
-      `${col(skill.name, W.name)}  ${col(`${config.username}/${skill.slug}`, W.slug)}  ${col(skill.isPublic ? "public" : "private", W.visibility)}  ${skill.description ?? ""}\n`
-    );
-  }
 }
 
-function printUsage(): void {
-  process.stdout.write(
-    [
-      "Usage:",
-      "  pound signup                            Sign in with GitHub",
-      "  pound search <query>                    Search for skills",
-      "  pound get <skill-name>                  Fetch a skill by name",
-      "  pound all [public|private]              List your skills",
-      "  pound upload <bundle.zip> --public|--private [--slug <slug>]",
-      "                                          Upload a skill ZIP bundle",
-      "",
-    ].join("\n")
+async function cmdListUser(username: string): Promise<void> {
+  const config = await ensureConfig();
+  const { skills } = await apiJson<{
+    skills: Array<{ slug: string; name: string; description: string | null }>;
+  }>(`${API_BASE}/skills/user?username=${encodeURIComponent(username)}`, { auth: config.apiKey });
+
+  if (skills.length === 0)
+    return void process.stdout.write(`No public skills found for ${username}.\n`);
+
+  table(
+    ["Name", "Slug", "Description"],
+    [24, 32, 40],
+    skills.map((s) => [s.name, s.slug, s.description ?? ""])
   );
+}
+
+async function cmdListPopular(): Promise<void> {
+  const config = await ensureConfig();
+  const { skills } = await apiJson<{
+    skills: Array<{
+      slug: string;
+      name: string;
+      username: string;
+      description: string | null;
+      fetchCount: number;
+    }>;
+  }>(`${API_BASE}/skills/popular`, { auth: config.apiKey });
+
+  if (skills.length === 0) return void process.stdout.write("No skills found.\n");
+
+  table(
+    ["#", "Name", "Slug", "Description"],
+    [3, 24, 32, 36],
+    skills.map((s, i) => [String(i + 1), s.name, s.slug, s.description ?? ""])
+  );
+}
+
+async function cmdGetMain(skillName: string): Promise<void> {
+  const config = await ensureConfig();
+  await cmdGet(skillName, { apiBase: API_BASE, apiKey: config.apiKey, fetch: apiFetch });
+}
+
+async function cmdAdd(filePath: string, args: string[]): Promise<void> {
+  const isPublic = args.includes("--public") ? true : args.includes("--private") ? false : null;
+  if (isPublic === null) die("Specify --public or --private");
+
+  let config: Config;
+  if (isPublic) {
+    config = readConfig() ?? die("Run `pound signup` to publish public skills.");
+    if (config.isAnonymous)
+      die(
+        "Publishing a public skill requires a GitHub account. Run `pound signup` to link your GitHub, or upload as `--private` instead."
+      );
+  } else {
+    config = await ensureConfig();
+  }
+
+  await cmdUpload(filePath, args, {
+    apiBase: API_BASE,
+    apiKey: config.apiKey,
+    username: config.username,
+    fetch: apiFetch,
+  });
+}
+
+function printUsage(): never {
+  process.stdout.write(
+    `Pound commands:
+
+- pound signup — link your GitHub account (required to publish public skills)
+- pound search <query> — search for skills by description
+- pound get <skill-name> — fetch and activate a skill
+- pound list [mine|<username>] — shows top 10 most popular skills, your own skills, or a specific user's public skills
+- pound add <path> [--slug <slug>] [--public|--private] — upload a local skill (.md, .zip, or directory; the pound skill prepares the ZIP automatically)
+- pound --version — show the installed CLI version
+- pound --help — show this help
+`
+  );
+  process.exit(0);
 }
 
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
 
+  if (cmd === "--version" || cmd === "-v") return void process.stdout.write(`${CLI_VERSION}\n`);
   if (cmd === "signup") return cmdSignup();
   if (cmd === "search" && rest[0]) return cmdSearch(rest[0]);
-  if (cmd === "get" && rest[0]) {
-    const config = readConfig();
-    if (!config) die("Not signed up. Run: pound signup");
-    try {
-      await cmdGet(rest[0], { apiBase: API_BASE, apiKey: config.apiKey });
-      return;
-    } catch (err) {
-      die(err instanceof Error ? err.message : String(err));
-    }
+  if (cmd === "get" && rest[0]) return cmdGetMain(rest[0]);
+  if (cmd === "list") {
+    if (!rest[0]) return cmdListPopular();
+    if (rest[0] === "mine") return cmdListMine();
+    return cmdListUser(rest[0]);
   }
-  if (cmd === "all") return cmdAll(rest[0]);
-  if (cmd === "upload" && rest[0]) {
-    const config = readConfig();
-    if (!config) die("Not signed up. Run: pound signup");
-    try {
-      await cmdUpload(rest[0], rest.slice(1), {
-        apiBase: API_BASE,
-        apiKey: config.apiKey,
-        username: config.username,
-      });
-      return;
-    } catch (err) {
-      die(err instanceof Error ? err.message : String(err));
-    }
-  }
-  if (!cmd || cmd === "--help" || cmd === "-h") { printUsage(); process.exit(0); }
-
+  if (cmd === "add" && rest[0]) return cmdAdd(rest[0], rest.slice(1));
   printUsage();
-  process.exit(1);
 }
 
-main().catch((err: unknown) => {
-  die(err instanceof Error ? err.message : String(err));
-});
+if (require.main === module) {
+  main().catch((err: unknown) => {
+    die(err instanceof Error ? err.message : String(err));
+  });
+}

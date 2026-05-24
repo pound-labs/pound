@@ -5,6 +5,7 @@ export function skillsPage(): Response {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pound — skills</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -492,8 +493,6 @@ export function skillsPage(): Response {
     <span class="nav-dot"></span>
     <a href="/docs">docs</a>
     <span class="nav-dot"></span>
-    <a href="/skills">skills</a>
-    <span class="nav-dot"></span>
     <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
   </div>
   <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false">
@@ -506,7 +505,6 @@ export function skillsPage(): Response {
 <div class="menu-panel" id="menu-panel" role="menu">
   <a href="/docs/what-is-pound">what is pound?</a>
   <a href="/docs">docs</a>
-  <a href="/skills">skills</a>
   <a href="https://github.com/Ooootto/pound" target="_blank" rel="noopener noreferrer">github</a>
 </div>
 

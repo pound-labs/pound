@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { eq, or, and, desc, ilike } from "drizzle-orm";
-import { createHandler } from "../../../lib/handler";
-import { db } from "../../../db";
-import { skills, users } from "../../../db/schema";
+import { createHandler } from "@/lib/handler";
+import { db } from "@/db";
+import { skills, users } from "@/db/schema";
 
 const inputSchema = z.object({
   q: z.string().min(1, "Query parameter 'q' is required"),

@@ -3,8 +3,8 @@ import { fakeState } from "./setup";
 
 import { hashApiKey } from "../lib/crypto";
 import { buildZip, isZip, hasSkillMdAtRoot, readSkillMdFromZip } from "../lib/bundle";
-import createSkillHandler from "../api/skills/create/index";
-import getSkillHandler from "../api/skills/[slug]/index";
+import createSkillHandler from "../api/v1/skills/create/index";
+import getSkillHandler from "../api/v1/skills/[slug]/index";
 
 const API_KEY = "test-api-key";
 
@@ -15,7 +15,7 @@ beforeEach(async () => {
   fakeState.lastInsert = null;
   fakeState.lastUpdate = null;
   const userHash = await hashApiKey(API_KEY);
-  fakeState.users.push({ id: 42, username: "tester", apiKeyHash: userHash });
+  fakeState.users.push({ id: 42, username: "tester", apiKeyHash: userHash, githubId: "gh-tester" });
 });
 
 function multipartRequest(

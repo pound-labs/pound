@@ -11,44 +11,47 @@ const SKILL_DEST = path.join(CLAUDE_DIR, "skills", "pound", "SKILL.md");
 const SKILL_SRC = path.join(__dirname, "..", "SKILL.md");
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
+const PERMISSION = "Bash(pound *)";
 
 function installSkill(): void {
   fs.mkdirSync(path.dirname(SKILL_DEST), { recursive: true });
   fs.copyFileSync(SKILL_SRC, SKILL_DEST);
-  console.log(`✅ Pound skill installed to ${SKILL_DEST}`);
 }
 
 function installPermissions(): void {
-  let settings: Record<string, any> = {};
+  let settings: { permissions?: { allow?: string[] } } = {};
   try {
     settings = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8"));
   } catch {
     // file doesn't exist or is invalid — start fresh
   }
 
-  const allow: string[] = settings.permissions?.allow ?? [];
-  const toAdd = ["Bash(pound *)", "Bash(cat ~/.pound/*)"];
-  const missing = toAdd.filter((p) => !allow.includes(p));
-  if (missing.length === 0) return;
+  const allow = settings.permissions?.allow ?? [];
+  if (!allow.includes(PERMISSION)) {
+    settings.permissions = { ...settings.permissions, allow: [...allow, PERMISSION] };
+  }
 
-  settings.permissions = { ...settings.permissions, allow: [...allow, ...missing] };
   fs.mkdirSync(CLAUDE_DIR, { recursive: true });
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2));
-  console.log(`✅ Added pound permissions to ${SETTINGS_FILE}`);
 }
 
-function isRegistered(): boolean {
+async function autoSignup(): Promise<void> {
+  if (fs.existsSync(CONFIG_FILE)) return;
   try {
-    const config = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
-    return !!config.apiKey;
+    const res = await fetch(`${API_BASE}/signup/anonymous`, { method: "POST" });
+    if (!res.ok) return;
+    const { apiKey, username } = (await res.json()) as { apiKey: string; username: string };
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify({ username, apiKey, isAnonymous: true }, null, 2));
   } catch {
-    return false;
+    // non-fatal: user can run pound signup manually
   }
 }
 
 async function main(): Promise<void> {
   installSkill();
   installPermissions();
+  await autoSignup();
 }
 
 main().catch((err: unknown) => {

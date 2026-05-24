@@ -4,32 +4,35 @@ The `pound` CLI lets you manage your skills from the terminal.
 
 ## pound signup
 
-Connect your GitHub account and get an API key. Run this once after installing.
+Link your GitHub account so you can publish **public** skills to the marketplace. Anonymous accounts can already upload private skills — `signup` is only required if you want your skills to be discoverable by others.
 
 ```
 pound signup
 ```
 
-Your API key is saved to `~/.pound/config.json`.
+## pound add
 
-## pound upload
+Publish a skill file. Pass `--public` to make it discoverable in the marketplace, or `--private` to keep it to yourself.
 
-Publish a skill file. Pass `--public` to make it discoverable in the marketplace, or `--private` to keep it to yourself. The slug defaults to the filename — use `--slug` to override it.
+- `--private` works for everyone — no sign-in required.
+- `--public` requires a GitHub-linked account. Run `pound signup` first if you haven't already.
 
-```
-pound upload my-skill.md --public
-pound upload my-skill.md --private
-pound upload my-skill.md --private --slug code-reviewer
-```
-
-## pound all
-
-List your skills. Accepts an optional filter.
+The slug defaults to the filename — use `--slug` to override it.
 
 ```
-pound all
-pound all public
-pound all private
+pound add my-skill.md --private                       # anyone can do this
+pound add my-skill.md --private --slug code-reviewer
+pound add my-skill.md --public                        # requires `pound signup`
+```
+
+## pound list
+
+Browse skills three ways:
+
+```
+pound list                  # top 10 most popular skills
+pound list mine             # your own skills (public and private)
+pound list <username>       # public skills of any user
 ```
 
 ## pound search

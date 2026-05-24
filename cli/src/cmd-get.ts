@@ -4,8 +4,13 @@ import unzipper from "unzipper";
 
 import { createSession } from "./session";
 import { parseError } from "./config";
+import { cmpVersion, getCliVersion, getLatestVersionSeen } from "./api";
 
-export type CmdGetOpts = { apiBase: string; apiKey: string };
+export type CmdGetOpts = {
+  apiBase: string;
+  apiKey: string;
+  fetch?: typeof fetch;
+};
 export type CmdGetResult = { sessionDir: string };
 
 async function extractZipBuffer(buffer: Buffer, destDir: string): Promise<void> {
@@ -25,7 +30,8 @@ async function extractZipBuffer(buffer: Buffer, destDir: string): Promise<void> 
 }
 
 export async function cmdGet(skillName: string, opts: CmdGetOpts): Promise<CmdGetResult> {
-  const res = await fetch(`${opts.apiBase}/skills/${skillName}`, {
+  const fetchImpl = opts.fetch ?? fetch;
+  const res = await fetchImpl(`${opts.apiBase}/skills/${skillName}`, {
     headers: { "x-api-key": opts.apiKey },
   });
 
@@ -47,6 +53,14 @@ export async function cmdGet(skillName: string, opts: CmdGetOpts): Promise<CmdGe
   if (!fs.existsSync(skillPath)) {
     throw new Error(`Bundle for "${skillName}" is missing SKILL.md at the root`);
   }
+
+  // SKILL.md parses this marker to show a CLI upgrade box. Emit it before content.
+  const latest = getLatestVersionSeen();
+  const ver = getCliVersion();
+  if (latest && cmpVersion(ver, latest) < 0) {
+    process.stdout.write(`<!-- pound-cli-update: ${ver} → ${latest} -->\n`);
+  }
+
   const content = fs.readFileSync(skillPath, "utf8");
   process.stdout.write(content);
 

@@ -19,6 +19,7 @@ type UserRow = {
   id: number;
   username: string;
   apiKeyHash: string;
+  githubId?: string | null;
 };
 
 export const fakeState: {
@@ -240,8 +241,19 @@ mock.module("drizzle-orm", () => drizzleMock);
 mock.module(path.join(ROOT, "lib/embed.ts"), () => ({ embed: async () => Array(1536).fill(0) }));
 mock.module(path.join(ROOT, "lib/embed"), () => ({ embed: async () => Array(1536).fill(0) }));
 
+// Mock logger so tests do not try to ship to Axiom (which would throw without AXIOM_API_KEY).
+const noopLogger = { debug() {}, info() {}, warn() {}, error() {} };
+const loggerStub = {
+  getLogger: () => noopLogger,
+  bindRequestContext: () => {},
+  serializeError: (err: unknown) => ({ message: err instanceof Error ? err.message : String(err) }),
+  logger: noopLogger,
+};
+mock.module(path.join(ROOT, "lib/logger.ts"), () => loggerStub);
+mock.module(path.join(ROOT, "lib/logger"), () => loggerStub);
+
 // Mock auth: bypass DB lookup, use the first user in fakeState as the authed user
-const authContext = new WeakMap<Request, { id: number; username: string }>();
+const authContext = new WeakMap<Request, { id: number; username: string; githubId: string | null }>();
 const authMiddleware = async (req: Request) => {
   const apiKey = req.headers.get("x-api-key");
   if (!apiKey) {
@@ -253,7 +265,11 @@ const authMiddleware = async (req: Request) => {
     const { HttpError } = require(path.join(ROOT, "lib/handler.ts"));
     throw new HttpError(401, "Invalid API key");
   }
-  authContext.set(req, { id: user.id, username: user.username });
+  authContext.set(req, {
+    id: user.id,
+    username: user.username,
+    githubId: user.githubId ?? null,
+  });
 };
 
 const authModule = {

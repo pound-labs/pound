@@ -2,9 +2,11 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
+import { apiJson } from "./api";
+
 export const DEFAULT_API_BASE = "https://pound.sh/v1";
 
-export type Config = { username: string; apiKey: string };
+export type Config = { username: string; apiKey: string; isAnonymous?: boolean };
 
 export function getApiBase(): string {
   return process.env.POUND_API_BASE ?? DEFAULT_API_BASE;
@@ -32,8 +34,20 @@ export function writeConfig(config: Config): void {
 }
 
 export function die(message: string): never {
-  process.stderr.write(`error: ${message}\n`);
-  process.exit(1);
+  process.stdout.write(`${message}\n`);
+  process.exit(0);
+}
+
+export async function ensureConfig(): Promise<Config> {
+  const existing = readConfig();
+  if (existing) return existing;
+  const { apiKey, username } = await apiJson<{ apiKey: string; username: string }>(
+    `${getApiBase()}/signup/anonymous`,
+    { method: "POST" }
+  );
+  const config: Config = { username, apiKey, isAnonymous: true };
+  writeConfig(config);
+  return config;
 }
 
 export function parseError(status: number, body: string): string {

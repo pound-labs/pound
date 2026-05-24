@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getLogger, serializeError } from "./logger";
 
 export class HttpError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -27,14 +28,19 @@ function formatResponse(result: HandlerResult): Response {
       });
 }
 
-function errorResponse(err: unknown): Response {
+function errorResponse(err: unknown, req: Request): Response {
   if (err instanceof HttpError) {
+    // 4xx is an expected, client-caused failure — warn. 5xx is ours — error.
+    const log = getLogger(req);
+    const fields = { status: err.status, message: err.message };
+    if (err.status >= 500) log.error("http.error", fields);
+    else log.warn("http.error", fields);
     return new Response(`# ${err.status} — ${err.message}\n`, {
       status: err.status,
       headers: { "Content-Type": "text/markdown; charset=utf-8" },
     });
   }
-  console.error("Unknown error in handler:", err);
+  getLogger(req).error("handler.unhandled", serializeError(err));
   return new Response("Internal Server Error", { status: 500 });
 }
 
@@ -58,7 +64,7 @@ export function createHandler<T>({
       try {
         await mw(req);
       } catch (err) {
-        return errorResponse(err);
+        return errorResponse(err, req);
       }
     }
 
@@ -66,16 +72,20 @@ export function createHandler<T>({
     try {
       raw = await Promise.resolve(parseInput(req));
     } catch (err) {
-      return errorResponse(err);
+      return errorResponse(err, req);
     }
     const parsed = schema.safeParse(raw);
-    if (!parsed.success) return badRequest(parsed.error.issues[0].message);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0].message;
+      getLogger(req).warn("validation.failed", { issue });
+      return badRequest(issue);
+    }
 
     try {
       const result = await handle(parsed.data, req);
       return formatResponse(result);
     } catch (err) {
-      return errorResponse(err);
+      return errorResponse(err, req);
     }
   };
 }

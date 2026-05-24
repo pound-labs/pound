@@ -9,6 +9,7 @@ export type CmdUploadOpts = {
   apiBase: string;
   apiKey: string;
   username: string;
+  fetch?: typeof fetch;
 };
 
 export async function cmdUpload(filePath: string, args: string[], opts: CmdUploadOpts): Promise<void> {
@@ -21,7 +22,7 @@ export async function cmdUpload(filePath: string, args: string[], opts: CmdUploa
   const buffer = fs.readFileSync(filePath);
   if (buffer.length < 4 || !buffer.subarray(0, 4).equals(ZIP_MAGIC)) {
     throw new Error(
-      "file is not a valid ZIP. Run `pound upload` via the pound skill to have Claude prepare the bundle automatically."
+      "file is not a valid ZIP. Run `pound add` via the pound skill to have Claude prepare the bundle automatically."
     );
   }
 
@@ -34,7 +35,8 @@ export async function cmdUpload(filePath: string, args: string[], opts: CmdUploa
     path.basename(filePath)
   );
 
-  const res = await fetch(`${opts.apiBase}/skills/create`, {
+  const fetchImpl = opts.fetch ?? fetch;
+  const res = await fetchImpl(`${opts.apiBase}/skills/create`, {
     method: "POST",
     headers: { "x-api-key": opts.apiKey },
     body: formData,

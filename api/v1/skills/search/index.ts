@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { sql, eq, isNotNull, or, and } from "drizzle-orm";
-import { createHandler } from "../../lib/handler";
-import { requireAuth, getAuthUser } from "../../lib/middleware/auth";
-import { embed } from "../../lib/embed";
-import { db } from "../../db";
-import { skills, users } from "../../db/schema";
+import { createHandler } from "@/lib/handler";
+import { requireAuth, getAuthUser } from "@/lib/middleware/auth";
+import { embed } from "@/lib/embed";
+import { db } from "@/db";
+import { skills, users } from "@/db/schema";
+import { getLogger } from "@/lib/logger";
 
 const querySchema = z.object({
   q: z.string().min(1, "Query parameter 'q' is required"),
@@ -33,20 +34,31 @@ export default createHandler({
       })
       .from(skills)
       .innerJoin(users, eq(users.id, skills.userId))
-      .where(and(isNotNull(skills.embedding), or(eq(skills.isPublic, true), eq(skills.userId, authUser!.id))))
+      .where(
+        and(
+          isNotNull(skills.embedding),
+          or(eq(skills.isPublic, true), eq(skills.userId, authUser!.id))
+        )
+      )
       .orderBy(distance)
       .limit(5);
 
-    return {
-      results: rows
-        .filter((r) => r.similarity > 0.3)
-        .map((r) => ({
-          slug: `${r.username}/${r.slug}`,
-          name: r.name,
-          username: r.username,
-          description: r.description,
-          similarity: Math.round(r.similarity * 100) / 100,
-        })),
-    };
+    const results = rows
+      .filter((r) => r.similarity > 0.3)
+      .map((r) => ({
+        slug: `${r.username}/${r.slug}`,
+        name: r.name,
+        username: r.username,
+        description: r.description,
+        similarity: Math.round(r.similarity * 100) / 100,
+      }));
+
+    getLogger(req).info("skill.search", {
+      query: q,
+      candidates: rows.length,
+      kept: results.length,
+    });
+
+    return { results };
   },
 });
