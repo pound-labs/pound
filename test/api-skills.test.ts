@@ -1,4 +1,5 @@
 import { describe, expect, test, beforeEach } from "bun:test";
+import crypto from "crypto";
 import { fakeState } from "./setup";
 
 import { hashApiKey } from "../lib/crypto";
@@ -91,8 +92,94 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
       body: JSON.stringify({ slug: "legacy", content: "x", isPublic: false }),
     });
     const res = await createSkillHandler(req);
-    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBe(415);
     expect(fakeState.skills.find((s) => s.slug === "legacy")).toBeUndefined();
+  });
+
+  test("derives slug from SKILL.md frontmatter name when slug is not provided", async () => {
+    const md = "---\nname: My Code Reviewer\ndescription: Reviews PRs\n---\nbody";
+    const zip = buildZip([{ name: "SKILL.md", data: md }]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { isPublic: "false" },
+      { name: "anything-here.zip", content: zip }
+    );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(200);
+    expect(fakeState.skills.find((s) => s.slug === "my-code-reviewer")).toBeTruthy();
+  });
+
+  test("derives slug from filename when no slug and no frontmatter name", async () => {
+    const zip = buildZip([{ name: "SKILL.md", data: "body without frontmatter" }]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { isPublic: "false" },
+      { name: "code-reviewer.zip", content: zip }
+    );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(200);
+    expect(fakeState.skills.find((s) => s.slug === "code-reviewer")).toBeTruthy();
+  });
+
+  test("rejects a generic filename-derived slug with an actionable message", async () => {
+    const zip = buildZip([{ name: "SKILL.md", data: "body without frontmatter" }]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { isPublic: "false" },
+      { name: "skill.zip", content: zip }
+    );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(400);
+    const body = await res.text();
+    expect(body).toMatch(/too generic/i);
+    expect(body).toContain("--slug");
+  });
+
+  test("rejects a provided slug with uppercase letters, with a clear message", async () => {
+    const zip = buildZip([{ name: "SKILL.md", data: "body" }]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { slug: "MyCoolSkill", isPublic: "false" },
+      { name: "anything.zip", content: zip }
+    );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(400);
+    const body = await res.text();
+    expect(body).toMatch(/lowercase letters, numbers, and single hyphens/);
+  });
+
+  test("rejects a bundle that exceeds SKILL_MAX_BYTES with a 413 and a sized message", async () => {
+    const md = "x".repeat(10);
+    // Random data — incompressible, so the resulting ZIP actually exceeds the limit.
+    const zip = buildZip([
+      { name: "SKILL.md", data: md },
+      { name: "big.bin", data: crypto.randomBytes(6 * 1024 * 1024) },
+    ]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { slug: "too-big", isPublic: "false" },
+      { name: "too-big.zip", content: zip }
+    );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(413);
+    const body = await res.text();
+    expect(body).toContain("limit");
+  });
+
+  test("does not write `content` on insert (column stays null until the future removal)", async () => {
+    const zip = buildZip([{ name: "SKILL.md", data: "# hi\n\nbody" }]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { slug: "no-content-col", isPublic: "false" },
+      { name: "skill-bundle.zip", content: zip }
+    );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(200);
+    const stored = fakeState.skills.find((s) => s.slug === "no-content-col");
+    expect(stored).toBeTruthy();
+    expect(stored!.content).toBeNull();
+    expect(fakeState.lastInsert).toBeTruthy();
+    expect("content" in fakeState.lastInsert).toBe(false);
   });
 });
 
