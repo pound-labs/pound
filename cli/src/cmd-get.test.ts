@@ -64,28 +64,6 @@ describe("cmdGet", () => {
     fs.rmSync(sessionDir, { recursive: true, force: true });
   });
 
-  test("emits the setup notice when setup.sh is present", async () => {
-    nextZip = buildZip([
-      { name: "SKILL.md", data: "hello" },
-      { name: "setup.sh", data: "#!/bin/sh\necho hi\n" },
-    ]);
-
-    const { sessionDir } = await cmdGet("with-setup", { apiBase: serverUrl, apiKey: "k" });
-    const out = stdoutChunks.join("");
-    expect(out).toContain("hello");
-    expect(out).toContain("[pound] setup.sh found");
-    expect(fs.existsSync(path.join(sessionDir, "setup.sh"))).toBe(true);
-
-    fs.rmSync(sessionDir, { recursive: true, force: true });
-  });
-
-  test("does not emit the setup notice when setup.sh is absent", async () => {
-    nextZip = buildZip([{ name: "SKILL.md", data: "hello" }]);
-    const { sessionDir } = await cmdGet("no-setup", { apiBase: serverUrl, apiKey: "k" });
-    expect(stdoutChunks.join("")).not.toContain("[pound] setup.sh");
-    fs.rmSync(sessionDir, { recursive: true, force: true });
-  });
-
   test("extracts additional files from the bundle into sessionDir", async () => {
     nextZip = buildZip([
       { name: "SKILL.md", data: "hello" },

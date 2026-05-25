@@ -64,11 +64,5 @@ export async function cmdGet(skillName: string, opts: CmdGetOpts): Promise<CmdGe
   const content = fs.readFileSync(skillPath, "utf8");
   process.stdout.write(content);
 
-  if (fs.existsSync(path.join(sessionDir, "setup.sh"))) {
-    process.stdout.write(
-      "\n[pound] setup.sh found — run it inside the sandbox to complete installation. Do not auto-execute it.\n"
-    );
-  }
-
   return { sessionDir };
 }
