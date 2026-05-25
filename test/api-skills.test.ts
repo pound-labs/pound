@@ -123,7 +123,7 @@ describe("GET /v1/skills/:slug — returns ZIP blob", () => {
     expect(await readSkillMdFromZip(buf)).toBe("# hello\n\nbody");
   });
 
-  test("lazily migrates plaintext-only rows into a ZIP and re-stores it", async () => {
+  test("returns 500 when a row has no bundle (i.e. migration script never ran)", async () => {
     fakeState.skills.push({
       id: 2,
       userId: 42,
@@ -141,18 +141,7 @@ describe("GET /v1/skills/:slug — returns ZIP blob", () => {
       headers: { "x-api-key": API_KEY },
     });
     const res = await getSkillHandler(req);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toContain("application/zip");
-    const buf = Buffer.from(await res.arrayBuffer());
-    expect(isZip(buf)).toBe(true);
-    expect(await readSkillMdFromZip(buf)).toBe("legacy plaintext content");
-
-    // Allow lazy migration to flush
-    await new Promise((r) => setTimeout(r, 10));
-
-    const row = fakeState.skills.find((s) => s.slug === "legacy-plain");
-    expect(Buffer.isBuffer(row?.bundle)).toBe(true);
-    expect(isZip(row!.bundle as Buffer)).toBe(true);
+    expect(res.status).toBe(500);
   });
 
   test("returns 404 when the skill does not exist", async () => {

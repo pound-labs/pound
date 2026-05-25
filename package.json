@@ -26,7 +26,8 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "bun scripts/migrate.ts",
     "db:seed": "bun --env-file=.env db/seed.ts",
-    "db:backfill": "bun --env-file=.env scripts/backfill-embeddings.ts"
+    "db:backfill": "bun --env-file=.env scripts/backfill-embeddings.ts",
+    "db:migrate-bundles": "bun --env-file=.env scripts/migrate-skills-to-bundles.ts"
   },
   "keywords": [],
   "author": "",

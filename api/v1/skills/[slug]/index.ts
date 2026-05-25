@@ -7,7 +7,7 @@ import { skills, users } from "@/db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
 import { getLogger } from "@/lib/logger";
 import { getAdminSkill } from "@/lib/admin-skills";
-import { isZip, wrapPlaintextAsZip } from "@/lib/bundle";
+import { wrapPlaintextAsZip } from "@/lib/bundle";
 
 const slugSchema = z
   .string()
@@ -111,16 +111,12 @@ export default createHandler({
       );
     }
 
-    let bundle = toBuffer(skill.bundle);
-    let migrated = false;
-    if (!bundle || !isZip(bundle)) {
-      const plaintext = (skill as { content?: string | null }).content ?? "";
-      bundle = wrapPlaintextAsZip(plaintext);
-      migrated = true;
-      db.update(skills)
-        .set({ bundle, content: null })
-        .where(eq(skills.id, skill.id))
-        .catch(() => {});
+    const bundle = toBuffer(skill.bundle);
+    if (!bundle) {
+      throw new HttpError(
+        500,
+        `Skill bundle missing for "${skill.slug}". Run scripts/migrate-skills-to-bundles.ts.`
+      );
     }
 
     db.update(skills)
@@ -134,7 +130,6 @@ export default createHandler({
       ownerId: skill.userId,
       isPublic: skill.isPublic,
       bytes: bundle.byteLength,
-      migrated,
     });
 
     return zipResponse(bundle);
