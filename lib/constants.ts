@@ -1,3 +1,6 @@
+/**
+ * 5 MB
+ */
 export const SKILL_MAX_BYTES = 5 * 1024 * 1024;
 
 export function formatBytes(n: number): string {

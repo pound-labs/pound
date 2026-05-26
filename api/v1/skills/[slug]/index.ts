@@ -111,13 +111,8 @@ export default createHandler({
       );
     }
 
-    const bundle = toBuffer(skill.bundle);
-    if (!bundle) {
-      throw new HttpError(
-        500,
-        `Skill bundle missing for "${skill.slug}". Run scripts/migrate-skills-to-bundles.ts.`
-      );
-    }
+    // TODO: remove bang after migration, wont be nullable anymore
+    const bundle = toBuffer(skill.bundle)!;
 
     db.update(skills)
       .set({ fetchCount: sql`${skills.fetchCount} + 1` })

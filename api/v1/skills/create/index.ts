@@ -32,6 +32,84 @@ const inputSchema = z.object({
   filename: z.string().optional(),
 });
 
+type ParsedUpload = {
+  slug?: string;
+  isPublic: boolean;
+  bundle: Buffer;
+  filename: string;
+};
+
+async function parseAndValidateUpload(req: Request): Promise<ParsedUpload> {
+  const ct = req.headers.get("content-type") ?? "";
+  if (!ct.includes("multipart/form-data")) {
+    throw new HttpError(
+      415,
+      "This endpoint expects a file upload, not JSON. Use `pound add <bundle.zip> --public|--private` — the CLI handles the upload for you."
+    );
+  }
+
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    throw new HttpError(
+      400,
+      "Could not read the uploaded file. The upload may be corrupted — try again or rebuild your skill bundle."
+    );
+  }
+
+  const file = form.get("file");
+  if (!(file instanceof Blob)) {
+    throw new HttpError(
+      400,
+      "No skill file was attached. Make sure you're uploading a `.zip` bundle containing your skill."
+    );
+  }
+
+  const bundle = Buffer.from(await file.arrayBuffer());
+
+  if (bundle.byteLength === 0) {
+    throw new HttpError(400, "Uploaded bundle is empty. Make sure your ZIP file actually contains data.");
+  }
+  if (bundle.byteLength > SKILL_MAX_BYTES) {
+    throw new HttpError(
+      413,
+      `Skill bundle is ${formatBytes(bundle.byteLength)}, which exceeds the ${formatBytes(SKILL_MAX_BYTES)} limit. Trim large dependencies, remove binary assets, or split the skill into a smaller core.`
+    );
+  }
+  if (!isZip(bundle)) {
+    throw new HttpError(
+      400,
+      "Uploaded file isn't a valid ZIP archive. Make sure you're uploading a `.zip` file — the Pound skill packages your files into a ZIP automatically."
+    );
+  }
+  if (!(await hasSkillMdAtRoot(bundle))) {
+    let entries: string[] = [];
+    try {
+      entries = await listZipEntries(bundle);
+    } catch {
+      // ignore — fall through with empty list
+    }
+    const found = entries.length
+      ? ` Files found inside: ${entries.slice(0, 10).join(", ")}${entries.length > 10 ? ", ..." : ""}.`
+      : "";
+    throw new HttpError(
+      400,
+      `Your skill bundle must contain a file named \`SKILL.md\` at the top level of the ZIP.${found} Make sure \`SKILL.md\` exists and isn't tucked inside a folder.`
+    );
+  }
+
+  const slug = form.get("slug");
+  const isPublicRaw = form.get("isPublic");
+
+  return {
+    slug: typeof slug === "string" ? slug : undefined,
+    isPublic: isPublicRaw === "true" || isPublicRaw === "1",
+    bundle,
+    filename: file instanceof File ? file.name : "",
+  };
+}
+
 function parseFrontmatter(content: string): { name?: string; description?: string } {
   const match = content.match(/^---\n([\s\S]*?)\n---/);
   if (!match) return {};
@@ -119,76 +197,7 @@ export default createHandler({
   method: "POST",
   middleware: [requireAuth],
   schema: inputSchema,
-  parseInput: async (req) => {
-    const ct = req.headers.get("content-type") ?? "";
-    if (!ct.includes("multipart/form-data")) {
-      throw new HttpError(
-        415,
-        "Content-Type must be multipart/form-data. Use the CLI (`pound add <bundle.zip> --public|--private`) — it builds and submits the multipart upload for you."
-      );
-    }
-
-    let form: FormData;
-    try {
-      form = await req.formData();
-    } catch {
-      throw new HttpError(
-        400,
-        "Could not parse the request body as multipart/form-data. Ensure the request has a valid multipart boundary and a `file` part."
-      );
-    }
-
-    const slug = form.get("slug");
-    const isPublicRaw = form.get("isPublic");
-    const file = form.get("file");
-
-    if (!(file instanceof Blob)) {
-      throw new HttpError(
-        400,
-        'Upload is missing the "file" part. Send the skill bundle as a multipart field named "file" containing a ZIP that has SKILL.md at its root.'
-      );
-    }
-
-    const buf = Buffer.from(await file.arrayBuffer());
-
-    if (buf.byteLength === 0) {
-      throw new HttpError(400, "Uploaded bundle is empty (0 bytes). Make sure your ZIP file actually contains data.");
-    }
-    if (buf.byteLength > SKILL_MAX_BYTES) {
-      throw new HttpError(
-        413,
-        `Skill bundle is ${formatBytes(buf.byteLength)}, which exceeds the ${formatBytes(SKILL_MAX_BYTES)} limit. Trim large dependencies, remove binary assets, or split the skill into a smaller core.`
-      );
-    }
-    if (!isZip(buf)) {
-      throw new HttpError(
-        400,
-        "Uploaded file is not a ZIP archive (missing PK\\x03\\x04 magic bytes). Re-zip your skill and try again — `pound add` via the pound skill builds the ZIP automatically."
-      );
-    }
-    if (!(await hasSkillMdAtRoot(buf))) {
-      let entries: string[] = [];
-      try {
-        entries = await listZipEntries(buf);
-      } catch {
-        // ignore — fall through with empty list
-      }
-      const found = entries.length ? `Found at root/subdirs: ${entries.slice(0, 10).join(", ")}${entries.length > 10 ? ", ..." : ""}.` : "";
-      throw new HttpError(
-        400,
-        `ZIP bundle must contain a SKILL.md file at its root (not inside a subdirectory). ${found} Rename the entrypoint to SKILL.md and rebuild the ZIP.`
-      );
-    }
-
-    const filename = file instanceof File ? file.name : "";
-
-    return {
-      slug: typeof slug === "string" ? slug : undefined,
-      isPublic: isPublicRaw === "true" || isPublicRaw === "1",
-      bundle: buf,
-      filename,
-    };
-  },
+  parseInput: parseAndValidateUpload,
   handle: async ({ slug: providedSlug, bundle, isPublic, filename }, req) => {
     const { id: userId, username, githubId } = getAuthUser(req)!;
     if (isPublic && !githubId) {

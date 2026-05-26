@@ -37,6 +37,7 @@ export const skills = pgTable(
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     content: text("content"),
+    // TODO: change to .notNull() after migration
     bundle: bytea("bundle"),
     description: text("description"),
     isPublic: boolean("is_public").notNull().default(false),
