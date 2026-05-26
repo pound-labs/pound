@@ -63,10 +63,13 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
 
     const res = await createSkillHandler(req);
     expect(res.status).toBe(400);
+    expect(await res.text()).toBe(
+      "# 400 — Your skill bundle must contain a file named `SKILL.md` at the top level of the ZIP. Files found inside: OTHER.md. Make sure `SKILL.md` exists and isn't tucked inside a folder.\n"
+    );
     expect(fakeState.skills.find((s) => s.slug === "no-skill-md")).toBeUndefined();
   });
 
-  test("rejects a non-ZIP file with 400", async () => {
+  test("rejects a non-ZIP file with a 'not a valid ZIP' message", async () => {
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
       { slug: "not-a-zip", isPublic: "true" },
@@ -74,18 +77,24 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(400);
+    expect(await res.text()).toBe(
+      "# 400 — Uploaded file isn't a valid ZIP archive. Make sure you're uploading a `.zip` file — the Pound skill packages your files into a ZIP automatically.\n"
+    );
   });
 
-  test("rejects when file part is missing", async () => {
+  test("rejects when file part is missing with 'No skill file was attached'", async () => {
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
       { slug: "no-file", isPublic: "true" }
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(400);
+    expect(await res.text()).toBe(
+      "# 400 — No skill file was attached. Make sure you're uploading a `.zip` bundle containing your skill.\n"
+    );
   });
 
-  test("rejects a JSON body (legacy upload path is removed)", async () => {
+  test("rejects a JSON body with 415 'expects a file upload'", async () => {
     const req = new Request("http://localhost/v1/skills/create", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": API_KEY },
@@ -93,6 +102,9 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     });
     const res = await createSkillHandler(req);
     expect(res.status).toBe(415);
+    expect(await res.text()).toBe(
+      "# 415 — This endpoint expects a file upload, not JSON. Use `pound add <bundle.zip> --public|--private` — the CLI handles the upload for you.\n"
+    );
     expect(fakeState.skills.find((s) => s.slug === "legacy")).toBeUndefined();
   });
 
@@ -143,12 +155,12 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(400);
-    const body = await res.text();
-    expect(body).toMatch(/too generic/i);
-    expect(body).toContain("--slug");
+    expect(await res.text()).toBe(
+      '# 400 — Could not determine a slug for this skill. Tried: filename "skill.zip" is too generic. Pass `--slug <name>` to the CLI (lowercase letters, numbers, hyphens — e.g. `--slug code-reviewer`), use a more descriptive filename, or set `name:` in your SKILL.md frontmatter.\n'
+    );
   });
 
-  test("rejects a provided slug with uppercase letters, with a clear message", async () => {
+  test("rejects a provided slug with uppercase letters", async () => {
     const zip = buildZip([{ name: "SKILL.md", data: "body" }]);
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
@@ -157,11 +169,12 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(400);
-    const body = await res.text();
-    expect(body).toMatch(/lowercase letters, numbers, and single hyphens/);
+    expect(await res.text()).toBe(
+      '# 400 — Slug "MyCoolSkill" is not valid. Slugs must be lowercase letters, numbers, and single hyphens between words — for example "code-reviewer". Pass a valid slug via `--slug <name>` or as the "slug" form field.\n'
+    );
   });
 
-  test("rejects a bundle that exceeds SKILL_MAX_BYTES with a 413 and a sized message", async () => {
+  test("413 with sized message names current and max bundle size", async () => {
     const md = "x".repeat(10);
     // Random data — incompressible, so the resulting ZIP actually exceeds the limit.
     const zip = buildZip([
@@ -175,8 +188,10 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(413);
-    const body = await res.text();
-    expect(body).toContain("limit");
+    // Size is dynamic (depends on compression); the rest of the message is fixed.
+    expect(await res.text()).toMatch(
+      /^# 413 — Skill bundle is [\d.]+MB, which exceeds the 5\.0MB limit\. Trim large dependencies, remove binary assets, or split the skill into a smaller core\.\n$/
+    );
   });
 
   test("does not write `content` on insert (column stays null until the future removal)", async () => {
@@ -244,12 +259,15 @@ describe("GET /v1/skills/:slug — returns ZIP blob", () => {
     expect(res.status).toBe(500);
   });
 
-  test("returns 404 when the skill does not exist", async () => {
+  test("returns 404 with a body that names the slug and points at #search", async () => {
     const req = new Request("http://localhost/v1/skills/missing", {
       method: "GET",
       headers: { "x-api-key": API_KEY },
     });
     const res = await getSkillHandler(req);
     expect(res.status).toBe(404);
+    expect(await res.text()).toBe(
+      "# 404 — **missing** does not exist in the Pound registry.\n\nTry searching for a similar skill with `#search <query>`.\n"
+    );
   });
 });

@@ -69,7 +69,10 @@ async function parseAndValidateUpload(req: Request): Promise<ParsedUpload> {
   const bundle = Buffer.from(await file.arrayBuffer());
 
   if (bundle.byteLength === 0) {
-    throw new HttpError(400, "Uploaded bundle is empty. Make sure your ZIP file actually contains data.");
+    throw new HttpError(
+      400,
+      "Uploaded bundle is empty. Make sure your ZIP file actually contains data."
+    );
   }
   if (bundle.byteLength > SKILL_MAX_BYTES) {
     throw new HttpError(
