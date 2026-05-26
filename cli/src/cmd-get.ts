@@ -9,7 +9,7 @@ import { cmpVersion, getCliVersion, getLatestVersionSeen } from "./api";
 export type CmdGetOpts = {
   apiBase: string;
   apiKey: string;
-  fetch?: typeof fetch;
+  fetch?: (input: URL | RequestInfo, init?: RequestInit) => Promise<Response>;
 };
 export type CmdGetResult = { sessionDir: string };
 

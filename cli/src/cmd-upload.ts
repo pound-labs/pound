@@ -9,7 +9,7 @@ export type CmdUploadOpts = {
   apiBase: string;
   apiKey: string;
   username: string;
-  fetch?: typeof fetch;
+  fetch?: (input: URL | RequestInfo, init?: RequestInit) => Promise<Response>;
 };
 
 export async function cmdUpload(filePath: string, args: string[], opts: CmdUploadOpts): Promise<void> {
