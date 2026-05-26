@@ -96,13 +96,26 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     expect(fakeState.skills.find((s) => s.slug === "legacy")).toBeUndefined();
   });
 
-  test("derives slug from SKILL.md frontmatter name when slug is not provided", async () => {
+  test("prefers filename over frontmatter when both are present", async () => {
     const md = "---\nname: My Code Reviewer\ndescription: Reviews PRs\n---\nbody";
     const zip = buildZip([{ name: "SKILL.md", data: md }]);
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
       { isPublic: "false" },
-      { name: "anything-here.zip", content: zip }
+      { name: "code-reviewer.zip", content: zip }
+    );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(200);
+    expect(fakeState.skills.find((s) => s.slug === "code-reviewer")).toBeTruthy();
+  });
+
+  test("falls back to frontmatter name when filename is generic", async () => {
+    const md = "---\nname: My Code Reviewer\ndescription: Reviews PRs\n---\nbody";
+    const zip = buildZip([{ name: "SKILL.md", data: md }]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { isPublic: "false" },
+      { name: "skill.zip", content: zip } // generic filename → must fall through
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(200);
@@ -121,7 +134,7 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     expect(fakeState.skills.find((s) => s.slug === "code-reviewer")).toBeTruthy();
   });
 
-  test("rejects a generic filename-derived slug with an actionable message", async () => {
+  test("rejects when filename is generic and no other slug source is available", async () => {
     const zip = buildZip([{ name: "SKILL.md", data: "body without frontmatter" }]);
     const req = multipartRequest(
       "http://localhost/v1/skills/create",

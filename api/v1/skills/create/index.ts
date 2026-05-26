@@ -138,6 +138,7 @@ function resolveSlug(opts: {
   frontmatterName?: string;
   filename?: string;
 }): string {
+  // 1) Explicit --slug (or "slug" form field) wins outright and is validated strictly.
   if (opts.provided && opts.provided.trim()) {
     const s = opts.provided.trim();
     if (!SLUG_RE.test(s)) {
@@ -158,38 +159,45 @@ function resolveSlug(opts: {
     return s;
   }
 
-  if (opts.frontmatterName && opts.frontmatterName.trim()) {
-    const candidate = slugify(opts.frontmatterName);
-    if (!candidate || candidate.length < 2) {
-      throw new HttpError(
-        400,
-        `Could not derive a slug from the SKILL.md frontmatter \`name: ${opts.frontmatterName}\`. The slugified result is empty or too short. Either pass an explicit \`--slug <name>\` or change the frontmatter "name" to something simpler (e.g. "Code Reviewer" → "code-reviewer").`
-      );
-    }
-    return candidate;
-  }
-
+  // 2) Filename next — filenames are usually already slug-shaped (e.g. "code-reviewer.zip").
+  //    If the filename slugifies to something usable and non-generic, take it.
+  let filenameCandidate = "";
   if (opts.filename && opts.filename.trim()) {
-    const base = stripExtension(opts.filename);
-    const candidate = slugify(base);
-    if (!candidate || candidate.length < 2) {
-      throw new HttpError(
-        400,
-        `Could not derive a slug from the upload filename "${opts.filename}". Rename the file to something descriptive (e.g. "code-reviewer.zip"), pass \`--slug <name>\`, or set "name:" in the SKILL.md frontmatter.`
-      );
+    filenameCandidate = slugify(stripExtension(opts.filename));
+    if (filenameCandidate.length >= 2 && !GENERIC_FILENAME_SLUGS.has(filenameCandidate)) {
+      return filenameCandidate;
     }
-    if (GENERIC_FILENAME_SLUGS.has(candidate)) {
-      throw new HttpError(
-        400,
-        `Filename "${opts.filename}" is too generic to use as a skill name. Pass \`--slug <descriptive-name>\` (e.g. \`--slug code-reviewer\`) or set a meaningful "name:" in the SKILL.md frontmatter.`
-      );
-    }
-    return candidate;
   }
 
+  // 3) Fall back to the SKILL.md frontmatter `name` — typically a human title
+  //    like "My Code Reviewer", so we slugify it.
+  let frontmatterCandidate = "";
+  if (opts.frontmatterName && opts.frontmatterName.trim()) {
+    frontmatterCandidate = slugify(opts.frontmatterName);
+    if (frontmatterCandidate.length >= 2) {
+      return frontmatterCandidate;
+    }
+  }
+
+  // Nothing produced a usable slug — explain what we tried so the caller knows
+  // exactly what to fix.
+  const tried: string[] = [];
+  if (opts.filename) {
+    if (filenameCandidate.length < 2) {
+      tried.push(`filename "${opts.filename}" slugified to "${filenameCandidate || "(empty)"}"`);
+    } else if (GENERIC_FILENAME_SLUGS.has(filenameCandidate)) {
+      tried.push(`filename "${opts.filename}" is too generic`);
+    }
+  }
+  if (opts.frontmatterName) {
+    tried.push(
+      `SKILL.md frontmatter \`name: ${opts.frontmatterName}\` slugified to "${frontmatterCandidate || "(empty)"}"`
+    );
+  }
+  const triedClause = tried.length ? ` Tried: ${tried.join("; ")}.` : "";
   throw new HttpError(
     400,
-    'No skill name available. Pass `--slug <name>` to the CLI, or include `name:` in your SKILL.md frontmatter — e.g.\n\n---\nname: code-reviewer\ndescription: Reviews pull requests\n---'
+    `Could not determine a slug for this skill.${triedClause} Pass \`--slug <name>\` to the CLI (lowercase letters, numbers, hyphens — e.g. \`--slug code-reviewer\`), use a more descriptive filename, or set \`name:\` in your SKILL.md frontmatter.`
   );
 }
 
