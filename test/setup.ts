@@ -216,22 +216,34 @@ mock.module(path.join(ROOT, "db/schema"), () => ({
 
 type Pred = (row: any) => boolean;
 
+function readCol(row: any, column: any): any {
+  const tbl = column?.__table;
+  const colName = column?.__col;
+  if (tbl && colName && row[tbl] && colName in row[tbl]) return row[tbl][colName];
+  if (colName && colName in row) return row[colName];
+  return undefined;
+}
+
 const drizzleMock = {
-  eq: (column: any, value: any): Pred => {
-    return (row: any) => {
-      const tbl = column?.__table;
-      const colName = column?.__col;
-      if (tbl && colName && row[tbl] && colName in row[tbl]) {
-        return row[tbl][colName] === value;
-      }
-      if (colName && colName in row) return row[colName] === value;
-      return false;
-    };
-  },
+  eq: (column: any, value: any): Pred => (row: any) => readCol(row, column) === value,
   and: (...preds: Pred[]): Pred => (row) => preds.every((p) => p(row)),
   or: (...preds: Pred[]): Pred => (row) => preds.some((p) => p(row)),
   desc: (col: any) => col,
   asc: (col: any) => col,
+  isNotNull: (column: any): Pred => (row: any) => {
+    const v = readCol(row, column);
+    return v !== null && v !== undefined;
+  },
+  ilike: (column: any, pattern: string): Pred => {
+    const re = new RegExp(
+      "^" + pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".") + "$",
+      "i"
+    );
+    return (row: any) => {
+      const v = readCol(row, column);
+      return typeof v === "string" && re.test(v);
+    };
+  },
   sql: (..._args: any[]) => ({ __sql: true }),
 };
 // Make sql callable as both function and tagged template
@@ -252,19 +264,17 @@ const loggerStub = {
 mock.module(path.join(ROOT, "lib/logger.ts"), () => loggerStub);
 mock.module(path.join(ROOT, "lib/logger"), () => loggerStub);
 
-// Mock auth: bypass DB lookup, use the first user in fakeState as the authed user
+// Mock auth: bypass DB lookup but still verify the API key hash matches a seeded user.
+// This keeps tests close to real auth — invalid keys actually fail.
 const authContext = new WeakMap<Request, { id: number; username: string; githubId: string | null }>();
 const authMiddleware = async (req: Request) => {
+  const { HttpError } = require(path.join(ROOT, "lib/handler.ts"));
+  const { hashApiKey } = require(path.join(ROOT, "lib/crypto.ts"));
   const apiKey = req.headers.get("x-api-key");
-  if (!apiKey) {
-    const { HttpError } = require(path.join(ROOT, "lib/handler.ts"));
-    throw new HttpError(401, "Missing API key");
-  }
-  const user = fakeState.users[0];
-  if (!user) {
-    const { HttpError } = require(path.join(ROOT, "lib/handler.ts"));
-    throw new HttpError(401, "Invalid API key");
-  }
+  if (!apiKey) throw new HttpError(401, "Missing API key");
+  const hash = await hashApiKey(apiKey);
+  const user = fakeState.users.find((u) => u.apiKeyHash === hash);
+  if (!user) throw new HttpError(401, "Invalid API key");
   authContext.set(req, {
     id: user.id,
     username: user.username,
