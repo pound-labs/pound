@@ -1,4 +1,13 @@
-import { describe, expect, test, beforeAll, afterAll, beforeEach, afterEach, spyOn } from "bun:test";
+import {
+  describe,
+  expect,
+  test,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+  spyOn,
+} from "bun:test";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -37,7 +46,7 @@ beforeAll(() => {
 
       try {
         const fd = await req.formData();
-        for (const [key, value] of fd.entries()) {
+        for (const [key, value] of fd.entries() as Iterable<[string, string | File]>) {
           if (typeof value === "string") {
             captured.formFields[key] = value;
           } else {
@@ -100,7 +109,10 @@ afterEach(() => {
 });
 
 function writeTmp(content: Buffer, suffix: string): string {
-  const p = path.join(os.tmpdir(), `pound-cmd-upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${suffix}`);
+  const p = path.join(
+    os.tmpdir(),
+    `pound-cmd-upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${suffix}`
+  );
   fs.writeFileSync(p, content);
   tmpFiles.push(p);
   return p;
@@ -114,7 +126,6 @@ describe("cmdUpload", () => {
     await cmdUpload(zipPath, ["--public", "--slug", "my-skill"], {
       apiBase: serverUrl,
       apiKey: "k",
-      username: "tester",
     });
 
     expect(lastRequest).toBeTruthy();
@@ -130,29 +141,40 @@ describe("cmdUpload", () => {
     expect(stdoutChunks.join("")).toContain("Uploaded: tester/my-skill");
   });
 
-  test("derives slug from filename when --slug is not provided", async () => {
+  test("omits the slug form field when --slug is not provided", async () => {
     const zip = buildZip([{ name: "SKILL.md", data: "hello" }]);
     const zipPath = writeTmp(zip, ".zip");
-    const expectedSlug = path.basename(zipPath, ".zip");
 
     await cmdUpload(zipPath, ["--private"], {
       apiBase: serverUrl,
       apiKey: "k",
-      username: "tester",
     });
 
-    expect(lastRequest!.formFields.slug).toBe(expectedSlug);
+    expect(lastRequest!.formFields.slug).toBeUndefined();
     expect(lastRequest!.formFields.isPublic).toBe("false");
+  });
+
+  test("prints the slug returned by the server, not the locally passed one", async () => {
+    const zip = buildZip([{ name: "SKILL.md", data: "hello" }]);
+    const zipPath = writeTmp(zip, ".zip");
+    responseBody = JSON.stringify({ slug: "tester/my-cool-skill", isPublic: false });
+
+    // User passed "My Cool Skill"; server normalized to "my-cool-skill".
+    await cmdUpload(zipPath, ["--private", "--slug", "My Cool Skill"], {
+      apiBase: serverUrl,
+      apiKey: "k",
+    });
+
+    expect(stdoutChunks.join("")).toContain("Uploaded: tester/my-cool-skill");
   });
 
   test("exits non-zero with the prescribed error when the file is not a ZIP", async () => {
     const notZipPath = writeTmp(Buffer.from("# Not a ZIP — just plaintext"), ".md");
 
-    await expect(
+    expect(
       cmdUpload(notZipPath, ["--public", "--slug", "x"], {
         apiBase: serverUrl,
         apiKey: "k",
-        username: "tester",
       })
     ).rejects.toThrow(/file is not a valid ZIP/);
     expect(lastRequest).toBeNull();
@@ -162,11 +184,10 @@ describe("cmdUpload", () => {
     const zip = buildZip([{ name: "SKILL.md", data: "hello" }]);
     const zipPath = writeTmp(zip, ".zip");
 
-    await expect(
+    expect(
       cmdUpload(zipPath, ["--slug", "x"], {
         apiBase: serverUrl,
         apiKey: "k",
-        username: "tester",
       })
     ).rejects.toThrow();
     expect(lastRequest).toBeNull();
@@ -178,11 +199,10 @@ describe("cmdUpload", () => {
     responseStatus = 400;
     responseBody = "# 400 — Bad Request\n\nbroken\n";
 
-    await expect(
+    expect(
       cmdUpload(zipPath, ["--public", "--slug", "broken"], {
         apiBase: serverUrl,
         apiKey: "k",
-        username: "tester",
       })
     ).rejects.toThrow(/Upload of "broken" failed/);
   });

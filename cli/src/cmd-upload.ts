@@ -8,16 +8,19 @@ const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 export type CmdUploadOpts = {
   apiBase: string;
   apiKey: string;
-  username: string;
   fetch?: (input: URL | RequestInfo, init?: RequestInit) => Promise<Response>;
 };
 
-export async function cmdUpload(filePath: string, args: string[], opts: CmdUploadOpts): Promise<void> {
+export async function cmdUpload(
+  filePath: string,
+  args: string[],
+  opts: CmdUploadOpts
+): Promise<void> {
   const isPublic = args.includes("--public") ? true : args.includes("--private") ? false : null;
   if (isPublic === null) throw new Error("Specify --public or --private");
 
   const slugIdx = args.indexOf("--slug");
-  const slug = slugIdx !== -1 ? args[slugIdx + 1] : path.basename(filePath, path.extname(filePath));
+  const slug = slugIdx !== -1 ? args[slugIdx + 1] : undefined;
 
   const buffer = fs.readFileSync(filePath);
   if (buffer.length < 4 || !buffer.subarray(0, 4).equals(ZIP_MAGIC)) {
@@ -27,13 +30,9 @@ export async function cmdUpload(filePath: string, args: string[], opts: CmdUploa
   }
 
   const formData = new FormData();
-  formData.append("slug", slug);
+  if (slug) formData.append("slug", slug);
   formData.append("isPublic", String(isPublic));
-  formData.append(
-    "file",
-    new Blob([buffer], { type: "application/zip" }),
-    path.basename(filePath)
-  );
+  formData.append("file", new Blob([buffer], { type: "application/zip" }), path.basename(filePath));
 
   const fetchImpl = opts.fetch ?? fetch;
   const res = await fetchImpl(`${opts.apiBase}/skills/create`, {
@@ -44,8 +43,10 @@ export async function cmdUpload(filePath: string, args: string[], opts: CmdUploa
 
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`Upload of "${slug}" failed — ${parseError(res.status, body)}`);
+    const label = slug ?? path.basename(filePath);
+    throw new Error(`Upload of "${label}" failed — ${parseError(res.status, body)}`);
   }
 
-  process.stdout.write(`Uploaded: ${opts.username}/${slug}\n`);
+  const { slug: namespacedSlug } = (await res.json()) as { slug: string; isPublic: boolean };
+  process.stdout.write(`Uploaded: ${namespacedSlug}\n`);
 }

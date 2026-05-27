@@ -4,16 +4,12 @@ import os from "os";
 
 import { apiJson } from "./api";
 
-export const DEFAULT_API_BASE = "https://pound.sh/v1";
+export const API_BASE = "https://pound.sh/v1";
 
 export type Config = { username: string; apiKey: string; isAnonymous?: boolean };
 
-export function getApiBase(): string {
-  return process.env.POUND_API_BASE ?? DEFAULT_API_BASE;
-}
-
 export function getConfigDir(): string {
-  return process.env.POUND_CONFIG_DIR ?? path.join(os.homedir(), ".pound");
+  return path.join(os.homedir(), ".pound");
 }
 
 export function getConfigFile(): string {
@@ -42,7 +38,7 @@ export async function ensureConfig(): Promise<Config> {
   const existing = readConfig();
   if (existing) return existing;
   const { apiKey, username } = await apiJson<{ apiKey: string; username: string }>(
-    `${getApiBase()}/signup/anonymous`,
+    `${API_BASE}/signup/anonymous`,
     { method: "POST" }
   );
   const config: Config = { username, apiKey, isAnonymous: true };

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 import {
+  API_BASE,
   Config,
   die,
   ensureConfig,
-  getApiBase,
   getConfigFile,
   readConfig,
   writeConfig,
@@ -13,7 +13,6 @@ import { apiFetch, apiJson, getCliVersion, maybePrintUpdateNotice } from "./api"
 import { cmdGet } from "./cmd-get";
 import { cmdUpload } from "./cmd-upload";
 
-const API_BASE = getApiBase();
 const CLI_VERSION = getCliVersion();
 
 // Run on every exit path so an old client always learns about the upgrade,
@@ -171,7 +170,6 @@ async function cmdAdd(filePath: string, args: string[]): Promise<void> {
   await cmdUpload(filePath, args, {
     apiBase: API_BASE,
     apiKey: config.apiKey,
-    username: config.username,
     fetch: apiFetch,
   });
 }

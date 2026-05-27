@@ -1,4 +1,13 @@
-import { describe, expect, test, beforeAll, afterAll, beforeEach, afterEach, spyOn } from "bun:test";
+import {
+  describe,
+  expect,
+  test,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+  spyOn,
+} from "bun:test";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -8,7 +17,7 @@ import { buildZip } from "../../lib/bundle";
 
 let server: ReturnType<typeof Bun.serve> | null = null;
 let serverUrl = "";
-let nextZip: Buffer = Buffer.alloc(0);
+let nextZip: Uint8Array = Buffer.alloc(0);
 let lastRequest: { path: string; apiKey: string | null } | null = null;
 
 beforeAll(() => {
@@ -61,6 +70,7 @@ describe("cmdGet", () => {
     expect(fs.existsSync(path.join(sessionDir, "skill.zip"))).toBe(false);
     expect(stdoutChunks.join("")).toContain("hello");
 
+    // Cleanup
     fs.rmSync(sessionDir, { recursive: true, force: true });
   });
 
@@ -71,6 +81,8 @@ describe("cmdGet", () => {
     ]);
     const { sessionDir } = await cmdGet("with-scripts", { apiBase: serverUrl, apiKey: "k" });
     expect(fs.existsSync(path.join(sessionDir, "scripts", "helper.sh"))).toBe(true);
+
+    // Cleanup
     fs.rmSync(sessionDir, { recursive: true, force: true });
   });
 

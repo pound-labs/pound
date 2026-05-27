@@ -9,34 +9,16 @@ import { embed } from "@/lib/embed";
 import { getLogger } from "@/lib/logger";
 import { isZip, hasSkillMdAtRoot, listZipEntries, readSkillMdFromZip } from "@/lib/bundle";
 
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
-// Filenames that slugify to one of these are rejected when used as the slug
-// source — they convey no intent. The user must pass --slug explicitly or
-// add `name:` to the SKILL.md frontmatter.
-const GENERIC_FILENAME_SLUGS = new Set([
-  "skill",
-  "skills",
-  "skill-md",
-  "skillmd",
-  "untitled",
-  "new",
-  "new-skill",
-  "bundle",
-]);
-
 const inputSchema = z.object({
   slug: z.string().optional(),
   isPublic: z.boolean().default(false),
   bundle: z.instanceof(Buffer),
-  filename: z.string().optional(),
 });
 
 type ParsedUpload = {
   slug?: string;
   isPublic: boolean;
   bundle: Buffer;
-  filename: string;
 };
 
 async function parseAndValidateUpload(req: Request): Promise<ParsedUpload> {
@@ -109,7 +91,6 @@ async function parseAndValidateUpload(req: Request): Promise<ParsedUpload> {
     slug: typeof slug === "string" ? slug : undefined,
     isPublic: isPublicRaw === "true" || isPublicRaw === "1",
     bundle,
-    filename: file instanceof File ? file.name : "",
   };
 }
 
@@ -132,75 +113,23 @@ function slugify(input: string): string {
     .slice(0, 60);
 }
 
-function stripExtension(filename: string): string {
-  return filename.replace(/\.(zip|md|tar|tgz|gz)$/i, "");
-}
-
-function resolveSlug(opts: {
-  provided?: string;
-  frontmatterName?: string;
-  filename?: string;
-}): string {
-  // 1) Explicit --slug (or "slug" form field) wins outright and is validated strictly.
+function resolveSlug(opts: { provided?: string; frontmatterName?: string }): string {
+  // 1) Explicit --slug (or "slug" form field) — normalize, don't reject.
+  //    "MyCoolSkill" → "mycoolskill", "My Cool Skill" → "my-cool-skill".
   if (opts.provided && opts.provided.trim()) {
-    const s = opts.provided.trim();
-    if (!SLUG_RE.test(s)) {
-      throw new HttpError(
-        400,
-        `Slug "${s}" is not valid. Slugs must be lowercase letters, numbers, and single hyphens between words — for example "code-reviewer". Pass a valid slug via \`--slug <name>\` or as the "slug" form field.`
-      );
-    }
-    if (s.length > 60) {
-      throw new HttpError(
-        400,
-        `Slug "${s}" is too long (${s.length} chars, max 60). Pick a shorter \`--slug\`.`
-      );
-    }
-    if (s.length < 2) {
-      throw new HttpError(400, `Slug "${s}" is too short (min 2 chars). Pick a longer \`--slug\`.`);
-    }
-    return s;
+    const normalized = slugify(opts.provided);
+    if (normalized.length >= 2) return normalized;
   }
 
-  // 2) Filename next — filenames are usually already slug-shaped (e.g. "code-reviewer.zip").
-  //    If the filename slugifies to something usable and non-generic, take it.
-  let filenameCandidate = "";
-  if (opts.filename && opts.filename.trim()) {
-    filenameCandidate = slugify(stripExtension(opts.filename));
-    if (filenameCandidate.length >= 2 && !GENERIC_FILENAME_SLUGS.has(filenameCandidate)) {
-      return filenameCandidate;
-    }
-  }
-
-  // 3) Fall back to the SKILL.md frontmatter `name` — typically a human title
-  //    like "My Code Reviewer", so we slugify it.
-  let frontmatterCandidate = "";
+  // 2) Fall back to the SKILL.md frontmatter `name`, slugified.
   if (opts.frontmatterName && opts.frontmatterName.trim()) {
-    frontmatterCandidate = slugify(opts.frontmatterName);
-    if (frontmatterCandidate.length >= 2) {
-      return frontmatterCandidate;
-    }
+    const normalized = slugify(opts.frontmatterName);
+    if (normalized.length >= 2) return normalized;
   }
 
-  // Nothing produced a usable slug — explain what we tried so the caller knows
-  // exactly what to fix.
-  const tried: string[] = [];
-  if (opts.filename) {
-    if (filenameCandidate.length < 2) {
-      tried.push(`filename "${opts.filename}" slugified to "${filenameCandidate || "(empty)"}"`);
-    } else if (GENERIC_FILENAME_SLUGS.has(filenameCandidate)) {
-      tried.push(`filename "${opts.filename}" is too generic`);
-    }
-  }
-  if (opts.frontmatterName) {
-    tried.push(
-      `SKILL.md frontmatter \`name: ${opts.frontmatterName}\` slugified to "${frontmatterCandidate || "(empty)"}"`
-    );
-  }
-  const triedClause = tried.length ? ` Tried: ${tried.join("; ")}.` : "";
   throw new HttpError(
     400,
-    `Could not determine a slug for this skill.${triedClause} Pass \`--slug <name>\` to the CLI (lowercase letters, numbers, hyphens — e.g. \`--slug code-reviewer\`), use a more descriptive filename, or set \`name:\` in your SKILL.md frontmatter.`
+    "No skill slug was provided. Pass `--slug <name>` to the CLI, or add `name:` to the SKILL.md frontmatter."
   );
 }
 
@@ -209,7 +138,7 @@ export default createHandler({
   middleware: [requireAuth],
   schema: inputSchema,
   parseInput: parseAndValidateUpload,
-  handle: async ({ slug: providedSlug, bundle, isPublic, filename }, req) => {
+  handle: async ({ slug: providedSlug, bundle, isPublic }, req) => {
     const { id: userId, username, githubId } = getAuthUser(req)!;
     if (isPublic && !githubId) {
       throw new HttpError(
@@ -224,7 +153,6 @@ export default createHandler({
     const slug = resolveSlug({
       provided: providedSlug,
       frontmatterName,
-      filename,
     });
 
     if (RESERVED_SLUGS.has(slug)) {

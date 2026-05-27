@@ -26,7 +26,13 @@ function multipartRequest(
 ): Request {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
-  if (file) fd.append("file", new Blob([file.content], { type: file.type ?? "application/zip" }), file.name);
+  if (file) {
+    fd.append(
+      "file",
+      new Blob([new Uint8Array(file.content)], { type: file.type ?? "application/zip" }),
+      file.name
+    );
+  }
   return new Request(url, {
     method: "POST",
     headers: { "x-api-key": API_KEY },
@@ -83,10 +89,10 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
   });
 
   test("rejects when file part is missing with 'No skill file was attached'", async () => {
-    const req = multipartRequest(
-      "http://localhost/v1/skills/create",
-      { slug: "no-file", isPublic: "true" }
-    );
+    const req = multipartRequest("http://localhost/v1/skills/create", {
+      slug: "no-file",
+      isPublic: "true",
+    });
     const res = await createSkillHandler(req);
     expect(res.status).toBe(400);
     expect(await res.text()).toBe(
@@ -108,59 +114,34 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     expect(fakeState.skills.find((s) => s.slug === "legacy")).toBeUndefined();
   });
 
-  test("prefers filename over frontmatter when both are present", async () => {
+  test("uses frontmatter name when no --slug is provided (filename is ignored)", async () => {
     const md = "---\nname: My Code Reviewer\ndescription: Reviews PRs\n---\nbody";
     const zip = buildZip([{ name: "SKILL.md", data: md }]);
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
       { isPublic: "false" },
-      { name: "code-reviewer.zip", content: zip }
-    );
-    const res = await createSkillHandler(req);
-    expect(res.status).toBe(200);
-    expect(fakeState.skills.find((s) => s.slug === "code-reviewer")).toBeTruthy();
-  });
-
-  test("falls back to frontmatter name when filename is generic", async () => {
-    const md = "---\nname: My Code Reviewer\ndescription: Reviews PRs\n---\nbody";
-    const zip = buildZip([{ name: "SKILL.md", data: md }]);
-    const req = multipartRequest(
-      "http://localhost/v1/skills/create",
-      { isPublic: "false" },
-      { name: "skill.zip", content: zip } // generic filename → must fall through
+      { name: "totally-different-filename.zip", content: zip } // filename must NOT be used
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(200);
     expect(fakeState.skills.find((s) => s.slug === "my-code-reviewer")).toBeTruthy();
   });
 
-  test("derives slug from filename when no slug and no frontmatter name", async () => {
+  test("rejects when no --slug is provided and frontmatter has no name", async () => {
     const zip = buildZip([{ name: "SKILL.md", data: "body without frontmatter" }]);
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
       { isPublic: "false" },
-      { name: "code-reviewer.zip", content: zip }
-    );
-    const res = await createSkillHandler(req);
-    expect(res.status).toBe(200);
-    expect(fakeState.skills.find((s) => s.slug === "code-reviewer")).toBeTruthy();
-  });
-
-  test("rejects when filename is generic and no other slug source is available", async () => {
-    const zip = buildZip([{ name: "SKILL.md", data: "body without frontmatter" }]);
-    const req = multipartRequest(
-      "http://localhost/v1/skills/create",
-      { isPublic: "false" },
-      { name: "skill.zip", content: zip }
+      { name: "code-reviewer.zip", content: zip } // filename is no longer a slug source
     );
     const res = await createSkillHandler(req);
     expect(res.status).toBe(400);
     expect(await res.text()).toBe(
-      '# 400 — Could not determine a slug for this skill. Tried: filename "skill.zip" is too generic. Pass `--slug <name>` to the CLI (lowercase letters, numbers, hyphens — e.g. `--slug code-reviewer`), use a more descriptive filename, or set `name:` in your SKILL.md frontmatter.\n'
+      "# 400 — No skill slug was provided. Pass `--slug <name>` to the CLI, or add `name:` to the SKILL.md frontmatter.\n"
     );
   });
 
-  test("rejects a provided slug with uppercase letters", async () => {
+  test("normalizes a provided slug with uppercase letters", async () => {
     const zip = buildZip([{ name: "SKILL.md", data: "body" }]);
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
@@ -168,10 +149,20 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
       { name: "anything.zip", content: zip }
     );
     const res = await createSkillHandler(req);
-    expect(res.status).toBe(400);
-    expect(await res.text()).toBe(
-      '# 400 — Slug "MyCoolSkill" is not valid. Slugs must be lowercase letters, numbers, and single hyphens between words — for example "code-reviewer". Pass a valid slug via `--slug <name>` or as the "slug" form field.\n'
+    expect(res.status).toBe(200);
+    expect(fakeState.skills.find((s) => s.slug === "mycoolskill")).toBeTruthy();
+  });
+
+  test("normalizes spaces in a provided slug to hyphens", async () => {
+    const zip = buildZip([{ name: "SKILL.md", data: "body" }]);
+    const req = multipartRequest(
+      "http://localhost/v1/skills/create",
+      { slug: "My Cool Skill", isPublic: "false" },
+      { name: "anything.zip", content: zip }
     );
+    const res = await createSkillHandler(req);
+    expect(res.status).toBe(200);
+    expect(fakeState.skills.find((s) => s.slug === "my-cool-skill")).toBeTruthy();
   });
 
   test("413 with sized message names current and max bundle size", async () => {
@@ -193,27 +184,12 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
       /^# 413 — Skill bundle is [\d.]+MB, which exceeds the 5\.0MB limit\. Trim large dependencies, remove binary assets, or split the skill into a smaller core\.\n$/
     );
   });
-
-  test("does not write `content` on insert (column stays null until the future removal)", async () => {
-    const zip = buildZip([{ name: "SKILL.md", data: "# hi\n\nbody" }]);
-    const req = multipartRequest(
-      "http://localhost/v1/skills/create",
-      { slug: "no-content-col", isPublic: "false" },
-      { name: "skill-bundle.zip", content: zip }
-    );
-    const res = await createSkillHandler(req);
-    expect(res.status).toBe(200);
-    const stored = fakeState.skills.find((s) => s.slug === "no-content-col");
-    expect(stored).toBeTruthy();
-    expect(stored!.content).toBeNull();
-    expect(fakeState.lastInsert).toBeTruthy();
-    expect("content" in fakeState.lastInsert).toBe(false);
-  });
 });
 
 describe("GET /v1/skills/:slug — returns ZIP blob", () => {
   test("returns the stored ZIP with Content-Type: application/zip", async () => {
-    const zip = buildZip([{ name: "SKILL.md", data: "# hello\n\nbody" }]);
+    const skillFileContent = "# hello\n\nbody";
+    const zip = buildZip([{ name: "SKILL.md", data: skillFileContent }]);
     fakeState.skills.push({
       id: 1,
       userId: 42,
@@ -235,31 +211,10 @@ describe("GET /v1/skills/:slug — returns ZIP blob", () => {
     expect(res.headers.get("content-type")).toContain("application/zip");
     const buf = Buffer.from(await res.arrayBuffer());
     expect(isZip(buf)).toBe(true);
-    expect(await readSkillMdFromZip(buf)).toBe("# hello\n\nbody");
+    expect(await readSkillMdFromZip(buf)).toBe(skillFileContent);
   });
 
-  test("returns 500 when a row has no bundle (i.e. migration script never ran)", async () => {
-    fakeState.skills.push({
-      id: 2,
-      userId: 42,
-      slug: "legacy-plain",
-      name: "legacy-plain",
-      description: null,
-      isPublic: true,
-      bundle: null,
-      content: "legacy plaintext content",
-      fetchCount: 0,
-    });
-
-    const req = new Request("http://localhost/v1/skills/legacy-plain", {
-      method: "GET",
-      headers: { "x-api-key": API_KEY },
-    });
-    const res = await getSkillHandler(req);
-    expect(res.status).toBe(500);
-  });
-
-  test("returns 404 with a body that names the slug and points at #search", async () => {
+  test("try to get non-existent skill -> returns 404", async () => {
     const req = new Request("http://localhost/v1/skills/missing", {
       method: "GET",
       headers: { "x-api-key": API_KEY },

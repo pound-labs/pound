@@ -50,7 +50,11 @@ function uploadForm(
   const fd = new FormData();
   if (fields.slug !== undefined) fd.append("slug", fields.slug);
   if (fields.isPublic !== undefined) fd.append("isPublic", fields.isPublic);
-  fd.append("file", new Blob([zip], { type: "application/zip" }), fields.filename ?? "skill.zip");
+  fd.append(
+    "file",
+    new Blob([new Uint8Array(zip)], { type: "application/zip" }),
+    fields.filename ?? "skill.zip"
+  );
   return fd;
 }
 
