@@ -95,7 +95,7 @@ describe("cmdGet", () => {
     });
     serverUrl = `http://localhost:${server.port}/v1`;
 
-    await expect(cmdGet("missing", { apiBase: serverUrl, apiKey: "k" })).rejects.toThrow();
+    expect(cmdGet("missing", { apiBase: serverUrl, apiKey: "k" })).rejects.toThrow();
 
     server?.stop(true);
     server = Bun.serve({
