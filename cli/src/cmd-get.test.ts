@@ -10,7 +10,6 @@ import {
 } from "bun:test";
 import fs from "fs";
 import path from "path";
-import os from "os";
 
 import { cmdGet } from "./cmd-get";
 import { buildZip } from "../../lib/bundle";
@@ -29,7 +28,7 @@ beforeAll(() => {
       if (!url.pathname.startsWith("/v1/skills/")) {
         return new Response("not found", { status: 404 });
       }
-      return new Response(nextZip, {
+      return new Response(new Blob([new Uint8Array(nextZip)], { type: "application/zip" }), {
         status: 200,
         headers: { "Content-Type": "application/zip" },
       });
@@ -104,7 +103,7 @@ describe("cmdGet", () => {
       fetch(req) {
         const url = new URL(req.url);
         lastRequest = { path: url.pathname, apiKey: req.headers.get("x-api-key") };
-        return new Response(nextZip, {
+        return new Response(new Blob([new Uint8Array(nextZip)]), {
           status: 200,
           headers: { "Content-Type": "application/zip" },
         });
