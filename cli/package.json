@@ -1,7 +1,7 @@
 {
   "name": "pound-cli",
-  "version": "0.1.10",
-  "description": "CLI for the Pound skill marketplace",
+  "version": "0.2.2",
+  "description": "CLI for the Pound secure skills framework",
   "license": "ISC",
   "engines": {
     "node": ">=20"
