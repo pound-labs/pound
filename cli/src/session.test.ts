@@ -8,9 +8,12 @@ import {
   _resetSessionIdCacheForTests,
   cleanupSession,
   createSession,
+  createSkillSymlink,
   getCurrentSessionId,
+  getClaudeSkillsDir,
   getSessionDir,
   getFullPoundPath,
+  removeOrphanedSymlinks,
   sweepStaleSessions,
 } from "./session";
 
@@ -31,6 +34,7 @@ afterAll(() => {
 });
 
 const SESSION_ROOT = path.join(fakeHome, ".pound", "skills");
+const CLAUDE_SKILLS_ROOT = path.join(fakeHome, ".claude", "skills");
 
 function freshUuid(): string {
   return crypto.randomUUID();
@@ -174,5 +178,157 @@ describe("sweepStaleSessions", () => {
 describe("getSessionRoot", () => {
   test("returns ~/.pound/skills", () => {
     expect(getFullPoundPath()).toBe(SESSION_ROOT);
+  });
+});
+
+describe("getClaudeSkillsDir", () => {
+  test("returns ~/.claude/skills respecting $HOME", () => {
+    expect(getClaudeSkillsDir()).toBe(CLAUDE_SKILLS_ROOT);
+  });
+});
+
+describe("createSkillSymlink", () => {
+  afterEach(() => {
+    if (fs.existsSync(CLAUDE_SKILLS_ROOT)) {
+      fs.rmSync(CLAUDE_SKILLS_ROOT, { recursive: true, force: true });
+    }
+  });
+
+  test("creates a symlink ~/.claude/skills/<name> pointing to sessionDir", () => {
+    const { sessionDir } = createSession();
+    createSkillSymlink("my-skill", sessionDir);
+    const symlinkPath = path.join(CLAUDE_SKILLS_ROOT, "my-skill");
+    expect(fs.lstatSync(symlinkPath).isSymbolicLink()).toBe(true);
+    expect(fs.readlinkSync(symlinkPath)).toBe(sessionDir);
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  });
+
+  test("overwrites an existing symlink for the same skill name", () => {
+    const { sessionDir: a } = createSession();
+    const { sessionDir: b } = createSession();
+    createSkillSymlink("my-skill", a);
+    createSkillSymlink("my-skill", b);
+    const symlinkPath = path.join(CLAUDE_SKILLS_ROOT, "my-skill");
+    expect(fs.readlinkSync(symlinkPath)).toBe(b);
+    fs.rmSync(a, { recursive: true, force: true });
+    fs.rmSync(b, { recursive: true, force: true });
+  });
+
+  test("files written through the symlink path land in sessionDir", () => {
+    const { sessionDir } = createSession();
+    createSkillSymlink("my-skill", sessionDir);
+    fs.writeFileSync(path.join(CLAUDE_SKILLS_ROOT, "my-skill", "probe.txt"), "hello");
+    expect(fs.readFileSync(path.join(sessionDir, "probe.txt"), "utf8")).toBe("hello");
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  });
+});
+
+describe("removeOrphanedSymlinks", () => {
+  afterEach(() => {
+    if (fs.existsSync(CLAUDE_SKILLS_ROOT)) {
+      fs.rmSync(CLAUDE_SKILLS_ROOT, { recursive: true, force: true });
+    }
+  });
+
+  test("is a no-op when ~/.claude/skills/ does not exist", () => {
+    expect(() => removeOrphanedSymlinks()).not.toThrow();
+  });
+
+  test("removes symlinks pointing into a specific session's pound dir", () => {
+    const id = freshUuid();
+    const dir = path.join(SESSION_ROOT, id, "abc123");
+    fs.mkdirSync(dir, { recursive: true });
+    createSkillSymlink("my-skill", dir);
+    removeOrphanedSymlinks(id);
+    expect(fs.existsSync(path.join(CLAUDE_SKILLS_ROOT, "my-skill"))).toBe(false);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("does not remove symlinks belonging to a different session", () => {
+    const id1 = freshUuid();
+    const id2 = freshUuid();
+    const dir1 = path.join(SESSION_ROOT, id1, "abc");
+    const dir2 = path.join(SESSION_ROOT, id2, "def");
+    fs.mkdirSync(dir1, { recursive: true });
+    fs.mkdirSync(dir2, { recursive: true });
+    createSkillSymlink("skill-a", dir1);
+    createSkillSymlink("skill-b", dir2);
+    removeOrphanedSymlinks(id1);
+    expect(fs.existsSync(path.join(CLAUDE_SKILLS_ROOT, "skill-a"))).toBe(false);
+    expect(fs.lstatSync(path.join(CLAUDE_SKILLS_ROOT, "skill-b")).isSymbolicLink()).toBe(true);
+    fs.rmSync(dir1, { recursive: true, force: true });
+    fs.rmSync(dir2, { recursive: true, force: true });
+  });
+
+  test("removes all pound symlinks when called without sessionId", () => {
+    const id1 = freshUuid();
+    const id2 = freshUuid();
+    const dir1 = path.join(SESSION_ROOT, id1, "abc");
+    const dir2 = path.join(SESSION_ROOT, id2, "def");
+    fs.mkdirSync(dir1, { recursive: true });
+    fs.mkdirSync(dir2, { recursive: true });
+    createSkillSymlink("skill-a", dir1);
+    createSkillSymlink("skill-b", dir2);
+    removeOrphanedSymlinks();
+    expect(fs.existsSync(path.join(CLAUDE_SKILLS_ROOT, "skill-a"))).toBe(false);
+    expect(fs.existsSync(path.join(CLAUDE_SKILLS_ROOT, "skill-b"))).toBe(false);
+    fs.rmSync(dir1, { recursive: true, force: true });
+    fs.rmSync(dir2, { recursive: true, force: true });
+  });
+
+  test("does not remove non-symlink entries in ~/.claude/skills/", () => {
+    fs.mkdirSync(CLAUDE_SKILLS_ROOT, { recursive: true });
+    const realDir = path.join(CLAUDE_SKILLS_ROOT, "real-skill");
+    fs.mkdirSync(realDir, { recursive: true });
+    fs.writeFileSync(path.join(realDir, "SKILL.md"), "hello");
+    removeOrphanedSymlinks();
+    expect(fs.existsSync(realDir)).toBe(true);
+  });
+});
+
+describe("cleanupSession (with symlinks)", () => {
+  afterEach(() => {
+    if (fs.existsSync(CLAUDE_SKILLS_ROOT)) {
+      fs.rmSync(CLAUDE_SKILLS_ROOT, { recursive: true, force: true });
+    }
+  });
+
+  test("removes symlinks pointing to the cleaned session alongside the pound dir", () => {
+    const id = freshUuid();
+    const dir = path.join(SESSION_ROOT, id, "abc");
+    fs.mkdirSync(dir, { recursive: true });
+    createSkillSymlink("my-skill", dir);
+    cleanupSession(id);
+    expect(fs.existsSync(path.join(SESSION_ROOT, id))).toBe(false);
+    expect(fs.existsSync(path.join(CLAUDE_SKILLS_ROOT, "my-skill"))).toBe(false);
+  });
+});
+
+describe("sweepStaleSessions (with symlinks)", () => {
+  afterEach(() => {
+    if (fs.existsSync(CLAUDE_SKILLS_ROOT)) {
+      fs.rmSync(CLAUDE_SKILLS_ROOT, { recursive: true, force: true });
+    }
+  });
+
+  test("removes symlinks for swept sessions", () => {
+    const id = freshUuid();
+    const dir = path.join(SESSION_ROOT, id, "abc");
+    fs.mkdirSync(dir, { recursive: true });
+    createSkillSymlink("my-skill", dir);
+    sweepStaleSessions();
+    expect(fs.existsSync(path.join(CLAUDE_SKILLS_ROOT, "my-skill"))).toBe(false);
+  });
+
+  test("preserves symlinks for live sessions", () => {
+    const selfId = freshUuid();
+    process.env.CLAUDE_CODE_SESSION_ID = selfId;
+    _resetSessionIdCacheForTests();
+    const dir = path.join(SESSION_ROOT, selfId, "abc");
+    fs.mkdirSync(dir, { recursive: true });
+    createSkillSymlink("live-skill", dir);
+    sweepStaleSessions();
+    expect(fs.lstatSync(path.join(CLAUDE_SKILLS_ROOT, "live-skill")).isSymbolicLink()).toBe(true);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });

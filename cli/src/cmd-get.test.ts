@@ -14,6 +14,7 @@ import os from "os";
 
 import { cmdGet } from "./cmd-get";
 import { buildZip } from "../../lib/bundle";
+import { getClaudeSkillsDir } from "./session";
 
 // Redirect HOME so cmdGet's sweep/createSession never touches the real ~/.pound.
 const realHome = process.env.HOME;
@@ -92,6 +93,39 @@ describe("cmdGet", () => {
     expect(fs.existsSync(path.join(sessionDir, "scripts", "helper.sh"))).toBe(true);
 
     // Cleanup
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  });
+
+  test("creates a symlink ~/.claude/skills/<name> pointing to sessionDir using frontmatter name", async () => {
+    const skillMd = "---\nname: my-skill\n---\n# My Skill";
+    nextZip = buildZip([{ name: "SKILL.md", data: skillMd }]);
+    const { sessionDir } = await cmdGet("my-skill", { apiBase: serverUrl, apiKey: "k" });
+    const symlinkPath = path.join(getClaudeSkillsDir(), "my-skill");
+    expect(fs.lstatSync(symlinkPath).isSymbolicLink()).toBe(true);
+    expect(fs.readlinkSync(symlinkPath)).toBe(sessionDir);
+    fs.rmSync(symlinkPath, { force: true });
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  });
+
+  test("falls back to the slug's last component when SKILL.md has no name field", async () => {
+    nextZip = buildZip([{ name: "SKILL.md", data: "# No frontmatter here" }]);
+    const { sessionDir } = await cmdGet("owner/bare-skill", { apiBase: serverUrl, apiKey: "k" });
+    const symlinkPath = path.join(getClaudeSkillsDir(), "bare-skill");
+    expect(fs.lstatSync(symlinkPath).isSymbolicLink()).toBe(true);
+    fs.rmSync(symlinkPath, { force: true });
+    fs.rmSync(sessionDir, { recursive: true, force: true });
+  });
+
+  test("files inside sessionDir are accessible via the symlink path", async () => {
+    const skillMd = "---\nname: linked-skill\n---\n# Linked";
+    nextZip = buildZip([
+      { name: "SKILL.md", data: skillMd },
+      { name: "bin/tool", data: "#!/bin/sh\necho hi" },
+    ]);
+    const { sessionDir } = await cmdGet("linked-skill", { apiBase: serverUrl, apiKey: "k" });
+    const viaSymlink = path.join(getClaudeSkillsDir(), "linked-skill", "bin", "tool");
+    expect(fs.readFileSync(viaSymlink, "utf8")).toBe("#!/bin/sh\necho hi");
+    fs.rmSync(path.join(getClaudeSkillsDir(), "linked-skill"), { force: true });
     fs.rmSync(sessionDir, { recursive: true, force: true });
   });
 

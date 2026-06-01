@@ -1,6 +1,6 @@
 {
   "name": "pound-cli",
-  "version": "0.2.2",
+  "version": "0.2.6",
   "description": "CLI for the Pound secure skills framework",
   "license": "ISC",
   "engines": {

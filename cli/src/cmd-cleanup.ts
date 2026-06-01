@@ -1,6 +1,6 @@
 import fs from "fs";
 
-import { cleanupSession, getFullPoundPath, sweepStaleSessions } from "./session";
+import { cleanupSession, getFullPoundPath, removeOrphanedSymlinks, sweepStaleSessions } from "./session";
 
 export type CmdCleanupOpts = {
   id?: string;
@@ -19,6 +19,7 @@ function readAllStdin(): Promise<string> {
 }
 
 function nukeAll(): void {
+  removeOrphanedSymlinks();
   const root = getFullPoundPath();
   if (fs.existsSync(root)) fs.rmSync(root, { recursive: true, force: true });
 }

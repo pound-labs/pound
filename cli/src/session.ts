@@ -28,6 +28,48 @@ export function getFullPoundPath(): string {
   return path.join(process.env.HOME ?? os.homedir(), ".pound", "skills");
 }
 
+export function getClaudeSkillsDir(): string {
+  return path.join(process.env.HOME ?? os.homedir(), ".claude", "skills");
+}
+
+export function createSkillSymlink(skillName: string, sessionDir: string): void {
+  const claudeSkillsDir = getClaudeSkillsDir();
+  fs.mkdirSync(claudeSkillsDir, { recursive: true });
+  const symlinkPath = path.join(claudeSkillsDir, skillName);
+  // We must remove the path, if a symlink already exists it would fail to create.
+  fs.rmSync(symlinkPath, { recursive: true, force: true });
+  fs.symlinkSync(sessionDir, symlinkPath);
+}
+
+// Removes symlinks in ~/.claude/skills/ that point into ~/.pound/skills/<sessionId>/
+// (or all pound-managed symlinks when sessionId is omitted).
+export function removeOrphanedSymlinks(sessionId?: string): void {
+  const claudeSkillsDir = getClaudeSkillsDir();
+  if (!fs.existsSync(claudeSkillsDir)) return;
+  const poundRoot = getFullPoundPath();
+  const prefix = sessionId ? path.join(poundRoot, sessionId) : poundRoot;
+  for (const entry of fs.readdirSync(claudeSkillsDir)) {
+    const fullPath = path.join(claudeSkillsDir, entry);
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(fullPath);
+    } catch {
+      continue;
+    }
+    if (!stat.isSymbolicLink()) continue;
+    let target: string;
+    try {
+      target = fs.readlinkSync(fullPath);
+    } catch {
+      continue;
+    }
+    const resolvedTarget = path.resolve(path.dirname(fullPath), target);
+    if (resolvedTarget.startsWith(prefix)) {
+      fs.rmSync(fullPath, { force: true });
+    }
+  }
+}
+
 /**
  * Returns full path for a skill (e.g. /User/frank/.pound/skills/<session-id>/...)
  */
@@ -46,6 +88,7 @@ export function createSession(): { sessionDir: string } {
 
 export function cleanupSession(id: string): void {
   if (!id) return;
+  removeOrphanedSymlinks(id);
   const dir = getSessionDir(id);
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 }
@@ -103,6 +146,7 @@ export function sweepStaleSessions(): string[] {
   for (const entry of fs.readdirSync(root)) {
     if (entry === self) continue;
     if (isOwnerAlive(entry)) continue;
+    removeOrphanedSymlinks(entry);
     fs.rmSync(path.join(root, entry), { recursive: true, force: true });
     removed.push(entry);
   }

@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import unzipper from "unzipper";
 
-import { createSession, sweepStaleSessions } from "./session";
+import { createSession, sweepStaleSessions, createSkillSymlink } from "./session";
 import { parseError } from "./config";
 import { cmpVersion, getCliVersion, getLatestVersionSeen } from "./api";
 
@@ -68,6 +68,15 @@ export async function cmdGet(skillName: string, opts: CmdGetOpts): Promise<CmdGe
   }
 
   const content = fs.readFileSync(skillPath, "utf8");
+
+  const nameMatch = content.match(/^name:\s*(\S+)/m);
+  const skillBaseName = nameMatch
+    ? nameMatch[1]
+    : skillName.includes("/")
+      ? skillName.split("/").pop()!
+      : skillName;
+  createSkillSymlink(skillBaseName, sessionDir);
+
   process.stdout.write(content);
 
   return { sessionDir };
