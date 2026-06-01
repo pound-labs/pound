@@ -4,7 +4,7 @@ import os from "os";
 
 import { apiJson } from "./api";
 
-export const API_BASE = "http://localhost:3000/v1";
+export const API_BASE = "https://pound.sh/v1";
 
 export type Config = { username: string; apiKey: string; isAnonymous?: boolean };
 
