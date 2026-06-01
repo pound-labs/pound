@@ -57,15 +57,38 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // we conservatively keep the dir.
 function isOwnerAlive(id: string): boolean {
   if (!UUID_RE.test(id)) return true;
-  // BSD `E` flag dumps each process's environment inline on macOS.
+  const needle = `CLAUDE_CODE_SESSION_ID=${id}`;
   try {
-    const output = execSync("ps Ewwo command= -A", {
-      stdio: ["ignore", "pipe", "ignore"],
-    }).toString();
-    return output.includes(`CLAUDE_CODE_SESSION_ID=${id}`);
+    return process.platform === "linux"
+      ? someLinuxProcessHasEnv(needle)
+      : someBsdProcessHasEnv(needle);
   } catch {
+    // If we can't inspect processes (rare), conservatively keep the dir.
     return true;
   }
+}
+
+// BSD `ps E` (macOS, *BSD) dumps each process's environment inline after argv.
+function someBsdProcessHasEnv(needle: string): boolean {
+  const output = execSync("ps Ewwo command= -A", {
+    stdio: ["ignore", "pipe", "ignore"],
+  }).toString();
+  return output.includes(needle);
+}
+
+// Linux exposes each process's environment as NUL-separated KEY=value pairs
+// at /proc/<pid>/environ. We can only read entries owned by our uid (or root).
+function someLinuxProcessHasEnv(needle: string): boolean {
+  for (const entry of fs.readdirSync("/proc")) {
+    if (!/^\d+$/.test(entry)) continue;
+    try {
+      const env = fs.readFileSync(`/proc/${entry}/environ`, "utf8");
+      if (env.includes(needle)) return true;
+    } catch {
+      // Process exited mid-scan, or it belongs to another user — skip.
+    }
+  }
+  return false;
 }
 
 /**
