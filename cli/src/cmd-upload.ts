@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 
 import { parseError } from "./config";
-import { buildZip, hasSkillMdAtRoot } from "@/lib/bundle";
+import { buildZip, hasSkillMdAtRoot } from "../../lib/bundle";
 
 export type CmdUploadOpts = {
   apiBase: string;
