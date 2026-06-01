@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import unzipper from "unzipper";
 
-import { createSession } from "./session";
+import { createSession, sweepStaleSessions } from "./session";
 import { parseError } from "./config";
 import { cmpVersion, getCliVersion, getLatestVersionSeen } from "./api";
 
@@ -30,6 +30,12 @@ async function extractZipBuffer(buffer: Buffer, destDir: string): Promise<void> 
 }
 
 export async function cmdGet(skillName: string, opts: CmdGetOpts): Promise<CmdGetResult> {
+  try {
+    sweepStaleSessions();
+  } catch {
+    // Best-effort: a sweep failure must not block fetching a skill.
+  }
+
   const fetchImpl = opts.fetch ?? fetch;
   const res = await fetchImpl(`${opts.apiBase}/skills/${skillName}`, {
     headers: { "x-api-key": opts.apiKey },

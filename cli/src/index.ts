@@ -12,6 +12,7 @@ import {
 import { apiFetch, apiJson, getCliVersion, maybePrintUpdateNotice } from "./api";
 import { cmdGet } from "./cmd-get";
 import { cmdUpload } from "./cmd-upload";
+import { cmdCleanup } from "./cmd-cleanup";
 
 const CLI_VERSION = getCliVersion();
 
@@ -183,6 +184,7 @@ function printUsage(): never {
 - pound get <skill-name> — fetch and activate a skill
 - pound list [mine|<username>] — shows top 10 most popular skills, your own skills, or a specific user's public skills
 - pound add <path> [--slug <slug>] [--public|--private] — upload a local skill (.md, .zip, or directory; the pound skill prepares the ZIP automatically)
+- pound cleanup [--id <session-id> | --all] — remove temp session files (defaults to sweeping orphans whose owning process is gone)
 - pound --version — show the installed CLI version
 - pound --help — show this help
 `
@@ -203,6 +205,14 @@ async function main(): Promise<void> {
     return cmdListUser(rest[0]);
   }
   if (cmd === "add" && rest[0]) return cmdAdd(rest[0], rest.slice(1));
+  if (cmd === "cleanup") {
+    const idIdx = rest.indexOf("--id");
+    return cmdCleanup({
+      id: idIdx !== -1 ? rest[idIdx + 1] : undefined,
+      all: rest.includes("--all"),
+      fromHookStdin: rest.includes("--from-hook-stdin"),
+    });
+  }
   printUsage();
 }
 

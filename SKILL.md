@@ -113,7 +113,12 @@ Run `pound get create` via Bash and load the returned skill. Follow its instruct
 - If it still fails after 3 attempts, tell the user: "Could not load the skill creation flow. Please try again later." and stop — do not attempt to run the creation flow yourself or improvise.
 - Once the skill file has been created, propose a filename based on the skill's name or purpose. Ask the user:
   > "I'll save this as `<proposed-name>.md` — does that work, or would you like a different name?"
-  > Wait for confirmation or a new name before saving and uploading.
+  > Wait for confirmation or a new name before continuing.
+- After the user confirms the name (call it `<slug>`):
+  1. Write the skill content to `/tmp/<slug>/SKILL.md`.
+  2. Run `cd /tmp && zip -r <slug>.zip <slug>/` via Bash.
+  3. Ask the user: "Should this skill be public (anyone can find and use it) or private (only you)?" then run `pound add /tmp/<slug>.zip --public|--private` via Bash (follow the `#add` upload rules for errors and success messaging).
+  4. Delete `/tmp/<slug>/` and `/tmp/<slug>.zip` regardless of success or failure.
 
 ---
 

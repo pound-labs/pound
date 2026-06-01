@@ -10,9 +10,15 @@ import {
 } from "bun:test";
 import fs from "fs";
 import path from "path";
+import os from "os";
 
 import { cmdGet } from "./cmd-get";
 import { buildZip } from "../../lib/bundle";
+
+// Redirect HOME so cmdGet's sweep/createSession never touches the real ~/.pound.
+const realHome = process.env.HOME;
+const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "pound-cmdget-test-"));
+process.env.HOME = fakeHome;
 
 let server: ReturnType<typeof Bun.serve> | null = null;
 let serverUrl = "";
@@ -20,6 +26,7 @@ let nextZip: Uint8Array = Buffer.alloc(0);
 let lastRequest: { path: string; apiKey: string | null } | null = null;
 
 beforeAll(() => {
+  process.env.HOME = fakeHome;
   server = Bun.serve({
     port: 0,
     fetch(req) {
@@ -39,6 +46,9 @@ beforeAll(() => {
 
 afterAll(() => {
   server?.stop(true);
+  if (realHome === undefined) delete process.env.HOME;
+  else process.env.HOME = realHome;
+  fs.rmSync(fakeHome, { recursive: true, force: true });
 });
 
 let stdoutChunks: string[] = [];

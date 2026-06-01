@@ -1,10 +1,92 @@
 import fs from "fs";
 import path from "path";
+import os from "os";
 import crypto from "crypto";
+import { execSync } from "child_process";
 
+const LOCAL_PREFIX = "local-";
+
+let _sessionId: string | null = null;
+
+// CLAUDE_CODE_SESSION_ID is the authoritative session id when running under
+// Claude Code. Outside of it we generate a per-process random id so the
+// command still works — but those dirs aren't sweepable and only get cleaned
+// up by `pound cleanup --all`.
+export function getCurrentSessionId(): string {
+  if (_sessionId) return _sessionId;
+  const claudeCodeSessionId = process.env.CLAUDE_CODE_SESSION_ID;
+  _sessionId =
+    claudeCodeSessionId && claudeCodeSessionId.length > 0
+      ? claudeCodeSessionId
+      : `${LOCAL_PREFIX}${crypto.randomBytes(8).toString("hex")}`;
+  return _sessionId;
+}
+
+// Computed lazily, honoring $HOME, so tests can redirect to an isolated dir.
+// Bun's os.homedir() ignores $HOME; reading it ourselves keeps tests sane.
+export function getFullPoundPath(): string {
+  return path.join(process.env.HOME ?? os.homedir(), ".pound", "skills");
+}
+
+/**
+ * Returns full path for a skill (e.g. /User/frank/.pound/skills/<session-id>/...)
+ */
+export function getSessionDir(id: string = getCurrentSessionId()): string {
+  return path.join(getFullPoundPath(), id);
+}
+
+// Each call returns a fresh subdir inside the current session dir so multiple
+// skills fetched in the same session don't collide. Cleanup happens one level
+// up so a single rm clears everything for that session at once.
 export function createSession(): { sessionDir: string } {
-  const id = crypto.randomBytes(8).toString("hex");
-  const sessionDir = path.join("/tmp", `pound-session-${id}`);
-  fs.mkdirSync(sessionDir, { recursive: true });
-  return { sessionDir };
+  const workdir = path.join(getSessionDir(), crypto.randomBytes(4).toString("hex"));
+  fs.mkdirSync(workdir, { recursive: true });
+  return { sessionDir: workdir };
+}
+
+export function cleanupSession(id: string): void {
+  if (!id) return;
+  const dir = getSessionDir(id);
+  if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Returns true when some live process still owns this session id. Only
+// CLAUDE_CODE_SESSION_ID-shaped (UUID) ids can be checked — for anything else
+// we conservatively keep the dir.
+function isOwnerAlive(id: string): boolean {
+  if (!UUID_RE.test(id)) return true;
+  // BSD `E` flag dumps each process's environment inline on macOS.
+  try {
+    const output = execSync("ps Ewwo command= -A", {
+      stdio: ["ignore", "pipe", "ignore"],
+    }).toString();
+    return output.includes(`CLAUDE_CODE_SESSION_ID=${id}`);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * If there are any skills from a session that has died and was not cleaned up by the
+ * sessionEndHook, then this will clean up those sessions and folders.
+ */
+export function sweepStaleSessions(): string[] {
+  const root = getFullPoundPath();
+  if (!fs.existsSync(root)) return [];
+  const removed: string[] = [];
+  const self = getCurrentSessionId();
+  for (const entry of fs.readdirSync(root)) {
+    if (entry === self) continue;
+    if (isOwnerAlive(entry)) continue;
+    fs.rmSync(path.join(root, entry), { recursive: true, force: true });
+    removed.push(entry);
+  }
+  return removed;
+}
+
+// Test-only: reset cached session id so tests can mutate env between cases.
+export function _resetSessionIdCacheForTests(): void {
+  _sessionId = null;
 }
