@@ -184,7 +184,7 @@ function printUsage(): never {
 - pound get <skill-name> — fetch and activate a skill
 - pound list [mine|<username>] — shows top 10 most popular skills, your own skills, or a specific user's public skills
 - pound add <path> [--slug <slug>] [--public|--private] — upload a local skill (.md, .zip, or directory; the pound skill prepares the ZIP automatically)
-- pound cleanup [--id <session-id> | --all] — remove temp session files (defaults to sweeping orphans whose owning process is gone)
+- pound cleanup [--id <session-id> | --all] — remove fetched skill bundles from ~/.pound/skills/ (default: sweep dirs whose owning Claude Code session is gone; --id: remove one; --all: wipe everything)
 - pound --version — show the installed CLI version
 - pound --help — show this help
 `
