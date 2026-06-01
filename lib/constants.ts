@@ -1,7 +1,7 @@
 /**
- * 5 MB
+ * 80 MB -> This is a very generouse limit, that I have set so no skill upload fails. Will test this overtime and adjust if needed.
  */
-export const SKILL_MAX_BYTES = 5 * 1024 * 1024;
+export const SKILL_MAX_BYTES = 80 * 1024 * 1024;
 
 export function formatBytes(n: number): string {
   if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)}MB`;

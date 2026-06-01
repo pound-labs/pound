@@ -167,10 +167,10 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
 
   test("413 with sized message names current and max bundle size", async () => {
     const md = "x".repeat(10);
-    // Random data — incompressible, so the resulting ZIP actually exceeds the limit.
+    // Random data — incompressible, so the resulting ZIP actually exceeds the limit (limit is 80MB)
     const zip = buildZip([
       { name: "SKILL.md", data: md },
-      { name: "big.bin", data: crypto.randomBytes(6 * 1024 * 1024) },
+      { name: "big.bin", data: crypto.randomBytes(81 * 1024 * 1024) },
     ]);
     const req = multipartRequest(
       "http://localhost/v1/skills/create",
@@ -181,7 +181,7 @@ describe("POST /v1/skills/create — multipart ZIP upload", () => {
     expect(res.status).toBe(413);
     // Size is dynamic (depends on compression); the rest of the message is fixed.
     expect(await res.text()).toMatch(
-      /^# 413 — Skill bundle is [\d.]+MB, which exceeds the 5\.0MB limit\. Trim large dependencies, remove binary assets, or split the skill into a smaller core\.\n$/
+      /^# 413 — Skill bundle is [\d.]+MB, which exceeds the [\d.]+MB limit\. Trim large dependencies, remove binary assets, or split the skill into a smaller core\.\n$/
     );
   });
 });

@@ -69,14 +69,15 @@ Example format:
 
 ### `#add <path> [--slug <name>] [--public|--private]`
 
-Upload a skill to Pound. `<path>` can be a `.md` file, a `.zip` file, or a directory containing a `SKILL.md` at its root.
+Upload a skill to Pound. `<path>` can be a `.md` file, a `.zip` file, or a directory containing a `SKILL.md` at its root. The CLI builds the ZIP itself — do not invoke `zip` manually or stage files in `/tmp`.
 
-**Step 1 — create the ZIP** (always, regardless of input type):
+**Step 1 — determine the slug**:
 
-- If `<path>` is a `.md` file: create a ZIP containing that file renamed to `SKILL.md` at the root.
-- If `<path>` is a directory: ZIP the directory contents, ensuring `SKILL.md` is at the root.
-- If `<path>` is already a `.zip` file: use it as-is (verify it contains `SKILL.md` at the root before uploading).
-- Save the ZIP to a temporary file.
+- If the user passed `--slug <name>`, use that.
+- Otherwise, read the `SKILL.md` being uploaded (for a directory, the `SKILL.md` at its root; for a `.md` input, that file itself). If it has a `name:` frontmatter field, use that — don't ask.
+- Otherwise, ask:
+  > "What should I name this skill? (e.g. `code-reviewer`)"
+  > Wait for the user's answer before continuing.
 
 **Step 2 — confirm visibility**:
 
@@ -87,15 +88,10 @@ If neither `--public` nor `--private` was provided, ask:
 
 **Step 3 — upload**:
 
-Run `pound add <zip-path> [--slug <slug>] --public|--private` via Bash. Pass `--slug` only if the user provided one. Delete the temporary ZIP after the command completes (success or failure).
+Run `pound add <path> --slug <slug> --public|--private` via Bash, passing the user's original `<path>` unchanged. The CLI handles ZIP construction and validation.
 
 - Private uploads work for everyone, including anonymous accounts — no sign-in required.
 - If the user chose `--public` and the command exits non-zero with a message about GitHub sign-in, tell them: "Publishing a public skill requires a GitHub account. Run `pound signup` in your terminal to link your GitHub, or re-run with `--private` instead."
-- If the command exits non-zero with a message about no skill slug being provided (the server returns this when neither `--slug` nor a `name:` frontmatter exists), ask the user:
-
-  > "What should I name this skill? (e.g. `code-reviewer`)"
-  > Wait for their answer, then re-run `pound add` with `--slug <their-answer>`.
-
 - If the command exits non-zero for any other reason, show the error and stop.
 - On success, `pound add` prints `Uploaded: <username>/<slug>` (the slug the server actually used, which may differ from what you passed — e.g. `My Cool Skill` becomes `my-cool-skill`). Read the slug from that line and respond:
   - If **private**: "Uploaded `<slug>` as a private skill. Activate it anytime with `#<slug>`."

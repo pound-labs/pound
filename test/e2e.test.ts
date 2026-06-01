@@ -168,9 +168,10 @@ describe("E2E: error surfaces", () => {
   });
 
   test("413 with sized message names current and max bundle size", async () => {
+    // Random data — incompressible, so the resulting ZIP actually exceeds the limit (limit is 80MB)
     const zip = buildZip([
       { name: "SKILL.md", data: "x" },
-      { name: "blob", data: crypto.randomBytes(6 * 1024 * 1024) },
+      { name: "blob", data: crypto.randomBytes(81 * 1024 * 1024) },
     ]);
     const res = await call("POST", "/v1/skills/create", {
       apiKey: API_KEY,
@@ -179,7 +180,7 @@ describe("E2E: error surfaces", () => {
     expect(res.status).toBe(413);
     // Size is dynamic (depends on compression); the rest of the message is fixed.
     expect(await res.text()).toMatch(
-      /^# 413 — Skill bundle is [\d.]+MB, which exceeds the 5\.0MB limit\. Trim large dependencies, remove binary assets, or split the skill into a smaller core\.\n$/
+      /^# 413 — Skill bundle is [\d.]+MB, which exceeds the [\d.]+MB limit\. Trim large dependencies, remove binary assets, or split the skill into a smaller core\.\n$/
     );
   });
 
