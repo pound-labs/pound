@@ -14,7 +14,6 @@ import skillSearch from "@/api/v1/skills/search/index";
 import mine from "@/api/v1/skills/mine/index";
 import userSkills from "@/api/v1/skills/user/index";
 import createSkill from "@/api/v1/skills/create/index";
-import { SKILL_MAX_BYTES } from "@/lib/constants";
 import { cliVersionHeaders } from "@/lib/middleware/cli-version";
 import skill from "@/api/v1/skills/[slug]/index";
 import { requestLogger } from "@/lib/middleware/request-log";
@@ -71,13 +70,21 @@ const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"
   <rect x="8" y="18.5" width="16" height="2.5" rx="1.25" fill="#1a1712"/>
 </svg>`;
 
-app.get("/favicon.svg", () => new Response(FAVICON_SVG, {
-  headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
-}));
+app.get(
+  "/favicon.svg",
+  () =>
+    new Response(FAVICON_SVG, {
+      headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
+    })
+);
 
-app.get("/robots.txt", () => new Response("User-agent: *\nAllow: /\n", {
-  headers: { "Content-Type": "text/plain" },
-}));
+app.get(
+  "/robots.txt",
+  () =>
+    new Response("User-agent: *\nAllow: /\n", {
+      headers: { "Content-Type": "text/plain" },
+    })
+);
 
 app.notFound((c) => {
   const { method } = c.req;
