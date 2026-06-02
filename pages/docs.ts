@@ -253,6 +253,7 @@ ${SHARED_STYLES}
 
   body {
     min-height: 100vh;
+    zoom: 1.05;
   }
 
   .sidebar {

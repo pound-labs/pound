@@ -29,6 +29,8 @@ export function skillsPage(): Response {
     -moz-osx-font-smoothing: grayscale;
   }
 
+  body { zoom: 1.05; }
+
   .corner {
     position: fixed;
     z-index: 3;

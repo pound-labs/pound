@@ -36,6 +36,7 @@ export function homepage(): Response {
     align-items: center;
     justify-content: center;
     position: relative;
+    zoom: 1.05;
   }
 
   .field { display: none; }
