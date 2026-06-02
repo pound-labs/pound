@@ -24,7 +24,7 @@ export function getCurrentSessionId(): string {
 
 // Computed lazily, honoring $HOME, so tests can redirect to an isolated dir.
 // Bun's os.homedir() ignores $HOME; reading it ourselves keeps tests sane.
-export function getFullPoundPath(): string {
+export function getFullPoundSkillsPath(): string {
   return path.join(process.env.HOME ?? os.homedir(), ".pound", "skills");
 }
 
@@ -46,8 +46,8 @@ export function createSkillSymlink(skillName: string, sessionDir: string): void 
 export function removeOrphanedSymlinks(sessionId?: string): void {
   const claudeSkillsDir = getClaudeSkillsDir();
   if (!fs.existsSync(claudeSkillsDir)) return;
-  const poundRoot = getFullPoundPath();
-  const prefix = sessionId ? path.join(poundRoot, sessionId) : poundRoot;
+  const poundSkillsDir = getFullPoundSkillsPath();
+  const prefix = sessionId ? path.join(poundSkillsDir, sessionId) : poundSkillsDir;
   for (const entry of fs.readdirSync(claudeSkillsDir)) {
     const fullPath = path.join(claudeSkillsDir, entry);
     let stat: fs.Stats;
@@ -74,7 +74,7 @@ export function removeOrphanedSymlinks(sessionId?: string): void {
  * Returns full path for a skill (e.g. /User/frank/.pound/skills/<session-id>/...)
  */
 export function getSessionDir(id: string = getCurrentSessionId()): string {
-  return path.join(getFullPoundPath(), id);
+  return path.join(getFullPoundSkillsPath(), id);
 }
 
 // Each call returns a fresh subdir inside the current session dir so multiple
@@ -139,15 +139,15 @@ function someLinuxProcessHasEnv(needle: string): boolean {
  * sessionEndHook, then this will clean up those sessions and folders.
  */
 export function sweepStaleSessions(): string[] {
-  const root = getFullPoundPath();
-  if (!fs.existsSync(root)) return [];
+  const poundSkillsDir = getFullPoundSkillsPath();
+  if (!fs.existsSync(poundSkillsDir)) return [];
   const removed: string[] = [];
   const self = getCurrentSessionId();
-  for (const entry of fs.readdirSync(root)) {
+  for (const entry of fs.readdirSync(poundSkillsDir)) {
     if (entry === self) continue;
     if (isOwnerAlive(entry)) continue;
     removeOrphanedSymlinks(entry);
-    fs.rmSync(path.join(root, entry), { recursive: true, force: true });
+    fs.rmSync(path.join(poundSkillsDir, entry), { recursive: true, force: true });
     removed.push(entry);
   }
   return removed;
