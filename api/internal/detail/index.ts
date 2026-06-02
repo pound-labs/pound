@@ -3,6 +3,7 @@ import { eq, and } from "drizzle-orm";
 import { createHandler, HttpError } from "@/lib/handler";
 import { db } from "@/db";
 import { skills, users } from "@/db/schema";
+import { isZip, readSkillMdFromZip } from "@/lib/bundle";
 
 const inputSchema = z.object({
   username: z.string().min(1),
@@ -22,6 +23,7 @@ export default createHandler({
         name: skills.name,
         description: skills.description,
         content: skills.content,
+        bundle: skills.bundle,
         username: users.username,
         fetchCount: skills.fetchCount,
       })
@@ -32,6 +34,20 @@ export default createHandler({
 
     if (!row) throw new HttpError(404, "Skill not found");
 
-    return row;
+    let content: string = row.content ?? "";
+    if (!content && row.bundle) {
+      const buf = Buffer.isBuffer(row.bundle) ? row.bundle : Buffer.from(row.bundle as Uint8Array);
+      if (isZip(buf)) {
+        content = (await readSkillMdFromZip(buf)) ?? "";
+      }
+    }
+
+    return {
+      name: row.name,
+      description: row.description,
+      content,
+      username: row.username,
+      fetchCount: row.fetchCount,
+    };
   },
 });

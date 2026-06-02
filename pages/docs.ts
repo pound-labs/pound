@@ -5,6 +5,25 @@ import path from "path";
 
 const DOCS_DIR = fileURLToPath(new URL("../docs", import.meta.url));
 
+// GitHub-style heading slugs so in-page anchor links (e.g. a TOC linking to
+// `#how-skills-are-stored`) resolve — marked emits no heading ids by default.
+const slugifyHeading = (s: string): string =>
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/<[^>]+>/g, "")
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-");
+
+marked.use({
+  renderer: {
+    heading({ tokens, depth }) {
+      const text = this.parser.parseInline(tokens);
+      return `<h${depth} id="${slugifyHeading(text)}">${text}</h${depth}>\n`;
+    },
+  },
+});
+
 const PAGES: Record<string, string> = {
   "what-is-pound": "What is pound?",
   "quick-start": "Quickstart",
@@ -13,6 +32,17 @@ const PAGES: Record<string, string> = {
   skills: "Skills",
   cli: "CLI",
   "coming-soon": "Coming Soon",
+};
+
+// In-page sections to surface as indented sidebar sub-links. The `id`s must
+// match the heading slugs produced by `slugifyHeading` for that page.
+const SUBNAV: Record<string, Array<{ id: string; title: string }>> = {
+  cli: [
+    { id: "account", title: "Account" },
+    { id: "skills", title: "Skills" },
+    { id: "maintenance", title: "Maintenance" },
+    { id: "how-skills-are-stored", title: "How skills are stored" },
+  ],
 };
 
 const SHARED_HEAD = `
@@ -42,6 +72,9 @@ const SHARED_STYLES = `
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  /* Anchor jumps land below the fixed top nav instead of underneath it. */
+  html { scroll-padding-top: 88px; }
 
   a { color: inherit; text-decoration: none; }
 
@@ -197,10 +230,17 @@ ${docsLinks}
 
 function docsLayout(activeSlug: string, bodyContent: string): string {
   const sidebarLinks = Object.entries(PAGES)
-    .map(
-      ([slug, title]) =>
-        `<a href="/docs/${slug}"${activeSlug === slug ? ' class="active"' : ""}>${title}</a>`
-    )
+    .flatMap(([slug, title]) => {
+      const link = `<a href="/docs/${slug}"${activeSlug === slug ? ' class="active"' : ""}>${title}</a>`;
+      // Expand a page's in-page sections as indented sub-links once it's active.
+      if (slug !== activeSlug || !SUBNAV[slug]) return [link];
+      const subLinks = SUBNAV[slug]
+        .map(({ id, title: subTitle }) => `<a class="sub" href="/docs/${slug}#${id}">${subTitle}</a>`)
+        .join("");
+      // Group the sub-links so one continuous left border runs the whole height
+      // (per-item borders break into segments because of the nav gap).
+      return [link, `<div class="subnav">${subLinks}</div>`];
+    })
     .join("\n    ");
 
   return `<!DOCTYPE html>
@@ -254,6 +294,19 @@ ${SHARED_STYLES}
   .sidebar nav a:hover { color: var(--ink); }
   .sidebar nav a.active { color: var(--ink); }
 
+  .sidebar nav .subnav {
+    display: flex;
+    flex-direction: column;
+    margin-left: 8px;
+    border-left: 1px solid var(--ink-faint);
+  }
+
+  .sidebar nav a.sub {
+    font-size: 12px;
+    padding: 4px 12px 4px 14px;
+    font-weight: 400;
+  }
+
   .content {
     padding: 80px 60px 80px 60px;
     max-width: 720px;
@@ -292,13 +345,22 @@ ${SHARED_STYLES}
     margin-bottom: 16px;
   }
 
+  .content .code-block {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
   .content pre {
     background: var(--ink-ghost);
     border: 1px solid var(--ink-faint);
     border-radius: 8px;
     padding: 16px 18px;
     overflow-x: auto;
-    margin-bottom: 20px;
+  }
+
+  /* Leave room so the scrolling code never slides under the copy button. */
+  .content .code-block pre {
+    padding-right: 44px;
   }
 
   .content code {
@@ -482,6 +544,13 @@ ${buildNav(activeSlug)}
   const checkIcon = '<svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M2.5 8L6 11.5L12.5 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   document.querySelectorAll('.content pre').forEach(pre => {
+    // Wrap the <pre> so the copy button anchors to the visible box instead of
+    // the scrollable content — otherwise it drifts when the code scrolls sideways.
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block';
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
     const btn = document.createElement('button');
     btn.className = 'copy-btn';
     btn.setAttribute('aria-label', 'Copy');
@@ -509,7 +578,7 @@ ${buildNav(activeSlug)}
       } catch (e) {}
       setTimeout(() => shield.remove(), 2500);
     });
-    pre.appendChild(btn);
+    wrapper.appendChild(btn);
   });
 
   const menuBtn = document.getElementById('menu-btn');

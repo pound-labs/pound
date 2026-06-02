@@ -4,7 +4,8 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 
-const API_BASE = "https://pound.sh/v1";
+import { API_BASE } from "./config";
+
 const CLAUDE_DIR = path.join(os.homedir(), ".claude");
 const SETTINGS_FILE = path.join(CLAUDE_DIR, "settings.json");
 const SKILL_DEST = path.join(CLAUDE_DIR, "skills", "pound", "SKILL.md");
@@ -12,27 +13,65 @@ const SKILL_SRC = path.join(__dirname, "..", "SKILL.md");
 const CONFIG_DIR = path.join(os.homedir(), ".pound");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 const PERMISSION = "Bash(pound *)";
+export const HOOK_COMMAND = "pound cleanup --from-hook-stdin";
+export const HOOK_EVENT = "SessionEnd";
+
+type HookEntry = { type: string; command: string };
+type HookGroup = { matcher?: string; hooks: HookEntry[] };
+type Settings = {
+  permissions?: { allow?: string[] };
+  hooks?: Record<string, HookGroup[]>;
+};
+
+function readSettings(file: string): Settings {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as Settings;
+  } catch {
+    return {};
+  }
+}
+
+function writeSettings(file: string, settings: Settings): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(settings, null, 2));
+}
 
 function installSkill(): void {
   fs.mkdirSync(path.dirname(SKILL_DEST), { recursive: true });
   fs.copyFileSync(SKILL_SRC, SKILL_DEST);
 }
 
-function installPermissions(): void {
-  let settings: { permissions?: { allow?: string[] } } = {};
-  try {
-    settings = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8"));
-  } catch {
-    // file doesn't exist or is invalid — start fresh
-  }
-
+export function installPermissionsInto(settings: Settings): Settings {
   const allow = settings.permissions?.allow ?? [];
-  if (!allow.includes(PERMISSION)) {
-    settings.permissions = { ...settings.permissions, allow: [...allow, PERMISSION] };
-  }
+  if (allow.includes(PERMISSION)) return settings;
+  return {
+    ...settings,
+    permissions: { ...settings.permissions, allow: [...allow, PERMISSION] },
+  };
+}
 
-  fs.mkdirSync(CLAUDE_DIR, { recursive: true });
-  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2));
+export function installHookInto(settings: Settings): Settings {
+  const hooks = { ...(settings.hooks ?? {}) };
+  const groups = hooks[HOOK_EVENT] ?? [];
+
+  const alreadyInstalled = groups.some((group) =>
+    group.hooks.some((h) => h.command === HOOK_COMMAND)
+  );
+  if (alreadyInstalled) return settings;
+
+  const nextGroups: HookGroup[] = [
+    ...groups,
+    { hooks: [{ type: "command", command: HOOK_COMMAND }] },
+  ];
+  hooks[HOOK_EVENT] = nextGroups;
+  return { ...settings, hooks };
+}
+
+function installPermissionsAndHook(): void {
+  let settings = readSettings(SETTINGS_FILE);
+  settings = installPermissionsInto(settings);
+  settings = installHookInto(settings);
+  writeSettings(SETTINGS_FILE, settings);
 }
 
 async function autoSignup(): Promise<void> {
@@ -50,10 +89,12 @@ async function autoSignup(): Promise<void> {
 
 async function main(): Promise<void> {
   installSkill();
-  installPermissions();
+  installPermissionsAndHook();
   await autoSignup();
 }
 
-main().catch((err: unknown) => {
-  console.warn(`Pound install warning: ${err instanceof Error ? err.message : String(err)}`);
-});
+if (require.main === module) {
+  main().catch((err: unknown) => {
+    console.warn(`Pound install warning: ${err instanceof Error ? err.message : String(err)}`);
+  });
+}

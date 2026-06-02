@@ -55,16 +55,17 @@ Browse skills three ways:
 
 ## #add
 
-Upload a skill file directly from your Claude Code session.
+Upload a skill directly from your Claude Code session. The path can be a single `.md` file, a `.zip`, or a directory containing a `SKILL.md` at its root — Pound builds the zip bundle for you.
 
 ```
-#add ./my-skill.md
+#add ./my-skill.md          # a single-file skill
+#add ./my-skill             # a directory (multi-file skill)
 ```
 
 Pound will then ask you two things:
 
 - **Public or private?** Public skills are discoverable by anyone via `#search` and require a GitHub-linked account — run `pound signup` first. Private skills are only accessible to you and work from any account, including the anonymous one created on install.
-- **Skill name (slug)?** Defaults to the filename — `my-skill.md` becomes `my-skill`. You can override this with `--slug <name>`. The slug is what others use to activate your skill: `#code-reviewer`.
+- **Skill name (slug)?** Pound reads the `name:` from your `SKILL.md`, or you can suggest one. The server normalizes it to a clean slug (e.g. `My Cool Skill` → `my-cool-skill`) — that slug is what others use to activate your skill: `#code-reviewer`.
 
 ## Next steps
 

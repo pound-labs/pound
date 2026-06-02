@@ -7,6 +7,7 @@ import { skills, users } from "@/db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
 import { getLogger } from "@/lib/logger";
 import { getAdminSkill } from "@/lib/admin-skills";
+import { wrapPlaintextAsZip } from "@/lib/bundle";
 
 const slugSchema = z
   .string()
@@ -18,6 +19,24 @@ const inputSchema = z.union([
   z.object({ type: z.literal("namespaced"), username: usernameSchema, slug: slugSchema }),
   z.object({ type: z.literal("plain"), slug: slugSchema }),
 ]);
+
+function toBuffer(value: Buffer | Uint8Array | string | null | undefined): Buffer | null {
+  if (value === null || value === undefined) return null;
+  if (Buffer.isBuffer(value)) return value;
+  if (value instanceof Uint8Array) return Buffer.from(value);
+  if (typeof value === "string") return Buffer.from(value, "binary");
+  return null;
+}
+
+function zipResponse(bundle: Buffer): Response {
+  return new Response(new Blob([new Uint8Array(bundle)], { type: "application/zip" }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Length": String(bundle.byteLength),
+    },
+  });
+}
 
 export default createHandler({
   method: "GET",
@@ -37,12 +56,13 @@ export default createHandler({
     if (input.type === "plain") {
       const adminContent = getAdminSkill(input.slug);
       if (adminContent !== null) {
+        const adminBundle = wrapPlaintextAsZip(adminContent);
         getLogger(req).info("skill.fetch", {
           source: "admin",
           slug: input.slug,
-          bytes: adminContent.length,
+          bytes: adminBundle.byteLength,
         });
-        return adminContent;
+        return zipResponse(adminBundle);
       }
     }
 
@@ -63,7 +83,6 @@ export default createHandler({
         .limit(1);
       skill = row?.skill;
     } else {
-      // 1. User's own skill (public or private) takes priority
       const [own] = await db
         .select({ skill: skills })
         .from(skills)
@@ -73,7 +92,6 @@ export default createHandler({
       if (own) {
         skill = own.skill;
       } else {
-        // 2. Highest-fetch public skill as fallback
         const [pub] = await db
           .select({ skill: skills })
           .from(skills)
@@ -93,7 +111,9 @@ export default createHandler({
       );
     }
 
-    // Fire-and-forget — don't block the response on an analytics write
+    // TODO: remove bang after migration, wont be nullable anymore
+    const bundle = toBuffer(skill.bundle)!;
+
     db.update(skills)
       .set({ fetchCount: sql`${skills.fetchCount} + 1` })
       .where(eq(skills.id, skill.id))
@@ -104,9 +124,9 @@ export default createHandler({
       slug: skill.slug,
       ownerId: skill.userId,
       isPublic: skill.isPublic,
-      bytes: skill.content.length,
+      bytes: bundle.byteLength,
     });
 
-    return skill.content;
+    return zipResponse(bundle);
   },
 });

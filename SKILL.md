@@ -67,28 +67,35 @@ Example format:
 
 ---
 
-### `#add <file-path> [--slug <name>] [--public|--private]`
+### `#add <path> [--slug <name>] [--public|--private]`
 
-Upload a local skill file to Pound.
+Upload a skill to Pound. `<path>` can be a `.md` file, a `.zip` file, or a directory containing a `SKILL.md` at its root. The CLI builds the ZIP itself — do not invoke `zip` manually or stage files in `/tmp`.
 
-1. If neither `--public` nor `--private` was provided, ask:
+**Step 1 — determine the slug**:
 
-   > "Should this skill be public (anyone can find and use it) or private (only you)?"
-   > Wait for the user's answer before continuing.
+- If the user passed `--slug <name>`, use that.
+- Otherwise, read the `SKILL.md` being uploaded (for a directory, the `SKILL.md` at its root; for a `.md` input, that file itself). If it has a `name:` frontmatter field, use that — don't ask.
+- Otherwise, ask:
+  > "What should I name this skill? (e.g. `code-reviewer`)"
+  > Wait for the user's answer before continuing.
 
-2. Determine the slug: if `--slug` was provided use that, otherwise derive it from the filename (e.g. `my-skill.md` → `my-skill`). If no `--slug` was provided, ask:
+**Step 2 — confirm visibility**:
 
-   > "I'll use `<slug>` as the skill name — does that work, or would you like a different name?"
-   > Wait for confirmation or a new name before continuing.
+If neither `--public` nor `--private` was provided, ask:
 
-3. Run `pound add <file-path> --slug <slug> --public|--private` via Bash.
+> "Should this skill be public (anyone can find and use it) or private (only you)?"
+> Wait for the user's answer before continuing.
+
+**Step 3 — upload**:
+
+Run `pound add <path> --slug <slug> --public|--private` via Bash, passing the user's original `<path>` unchanged. The CLI handles ZIP construction and validation.
 
 - Private uploads work for everyone, including anonymous accounts — no sign-in required.
 - If the user chose `--public` and the command exits non-zero with a message about GitHub sign-in, tell them: "Publishing a public skill requires a GitHub account. Run `pound signup` in your terminal to link your GitHub, or re-run with `--private` instead."
 - If the command exits non-zero for any other reason, show the error and stop.
-- On success:
-  - If **private**: respond "Uploaded `<slug>` as a private skill. Activate it anytime with `#<slug>`."
-  - If **public**: respond "Uploaded `<username>/<slug>` as a public skill. Activate it anytime with `#<slug>` or `#<username>/<slug>`."
+- On success, `pound add` prints `Uploaded: <username>/<slug>` (the slug the server actually used, which may differ from what you passed — e.g. `My Cool Skill` becomes `my-cool-skill`). Read the slug from that line and respond:
+  - If **private**: "Uploaded `<slug>` as a private skill. Activate it anytime with `#<slug>`."
+  - If **public**: "Uploaded `<username>/<slug>` as a public skill. Activate it anytime with `#<slug>` or `#<username>/<slug>`."
 
 ---
 
@@ -102,7 +109,12 @@ Run `pound get create` via Bash and load the returned skill. Follow its instruct
 - If it still fails after 3 attempts, tell the user: "Could not load the skill creation flow. Please try again later." and stop — do not attempt to run the creation flow yourself or improvise.
 - Once the skill file has been created, propose a filename based on the skill's name or purpose. Ask the user:
   > "I'll save this as `<proposed-name>.md` — does that work, or would you like a different name?"
-  > Wait for confirmation or a new name before saving and uploading.
+  > Wait for confirmation or a new name before continuing.
+- After the user confirms the name (call it `<slug>`):
+  1. Write the skill content to `/tmp/<slug>/SKILL.md`.
+  2. Run `cd /tmp && zip -r <slug>.zip <slug>/` via Bash.
+  3. Ask the user: "Should this skill be public (anyone can find and use it) or private (only you)?" then run `pound add /tmp/<slug>.zip --public|--private` via Bash (follow the `#add` upload rules for errors and success messaging).
+  4. Delete `/tmp/<slug>/` and `/tmp/<slug>.zip` regardless of success or failure.
 
 ---
 

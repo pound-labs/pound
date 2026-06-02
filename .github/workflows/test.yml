@@ -1,0 +1,27 @@
+name: Test
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install CLI dependencies
+        # --ignore-scripts skips the postinstall step, which tries to run
+        # dist/install.js — that file only exists in the published package,
+        # not in a fresh source checkout.
+        run: npm ci --ignore-scripts
+        working-directory: cli
+
+      - name: Run tests
+        run: bun test

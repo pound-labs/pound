@@ -7,8 +7,15 @@ import {
   uniqueIndex,
   index,
   boolean,
+  customType,
 } from "drizzle-orm/pg-core";
 import { vector } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; default: false }>({
+  dataType() {
+    return "bytea";
+  },
+});
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -29,7 +36,9 @@ export const skills = pgTable(
       .references(() => users.id),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
-    content: text("content").notNull(),
+    content: text("content"),
+    // TODO: change to .notNull() after migration
+    bundle: bytea("bundle"),
     description: text("description"),
     isPublic: boolean("is_public").notNull().default(false),
     fetchCount: integer("fetch_count").notNull().default(0),

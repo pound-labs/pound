@@ -8,7 +8,7 @@ export class HttpError extends Error {
 }
 
 type HttpMethod = "GET" | "POST";
-type HandlerResult = string | object;
+type HandlerResult = string | object | Response;
 type HandlerFn<T> = (data: T, req: Request) => Promise<HandlerResult>;
 export type Middleware = (req: Request) => Promise<void>;
 
@@ -19,6 +19,7 @@ const badRequest = (msg: string) =>
   });
 
 function formatResponse(result: HandlerResult): Response {
+  if (result instanceof Response) return result;
   return typeof result === "string"
     ? new Response(result, { status: 200, headers: { "Content-Type": "text/markdown; charset=utf-8" } })
     : new Response(JSON.stringify(result), {
