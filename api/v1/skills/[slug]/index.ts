@@ -111,7 +111,6 @@ export default createHandler({
       );
     }
 
-    // TODO: remove bang after migration, wont be nullable anymore
     const bundle = toBuffer(skill.bundle)!;
 
     db.update(skills)
