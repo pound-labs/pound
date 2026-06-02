@@ -12,7 +12,7 @@ import {
   getCurrentSessionId,
   getClaudeSkillsDir,
   getSessionDir,
-  getFullPoundPath,
+  getFullPoundSkillsPath,
   removeOrphanedSymlinks,
   sweepStaleSessions,
 } from "./session";
@@ -177,7 +177,7 @@ describe("sweepStaleSessions", () => {
 
 describe("getSessionRoot", () => {
   test("returns ~/.pound/skills", () => {
-    expect(getFullPoundPath()).toBe(SESSION_ROOT);
+    expect(getFullPoundSkillsPath()).toBe(SESSION_ROOT);
   });
 });
 
