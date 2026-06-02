@@ -18,6 +18,14 @@ To see all availabe commands open a Claude Code session and run:
 #help
 ```
 
+## Get your first skill
+
+```
+#caveman
+```
+
+Now ask the caveman an important question: **How do I center a div?**
+
 ## Want to publish skills publicly?
 
 Run `pound signup` to link your GitHub account. Public uploads are reserved for GitHub-linked accounts so every published skill has a real author behind it. Private uploads do **not** require sign-up.
