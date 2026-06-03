@@ -3,17 +3,7 @@
 Install the CLI:
 
 ```bash
-# npm
 npm i -g pound-cli
-
-# pnpm
-pnpm add -g pound-cli
-
-# yarn
-yarn global add pound-cli
-
-# bun
-bun add -g pound-cli
 ```
 
 That's all the setup you need. An account is created automatically. Open any Claude Code session and you're ready to go.

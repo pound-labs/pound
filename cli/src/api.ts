@@ -36,10 +36,7 @@ export function friendlyError(status: number, body: string): string {
   return "Something went wrong — please try again later.";
 }
 
-export async function apiFetch(
-  url: URL | RequestInfo,
-  init: RequestInit = {}
-): Promise<Response> {
+export async function apiFetch(url: URL | RequestInfo, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("X-Pound-CLI-Version", getCliVersion());
   const res = await fetch(url, { ...init, headers });
@@ -55,7 +52,7 @@ export async function apiFetch(
       .join(" ")
       .trim();
     process.stdout.write(
-      `CLI ${getCliVersion()} is no longer supported — ${message}\n       Run: npm i -g pound-cli  (or pnpm/yarn/bun)\n`
+      `CLI ${getCliVersion()} is no longer supported — ${message}\n       Run: npm i -g pound-cli\n`
     );
     process.exit(0);
   }
@@ -82,7 +79,7 @@ export function maybePrintUpdateNotice(): void {
     `\n┌─────────────────────────────────────────────────┐\n` +
       `│  Update available: ${ver} → ${latestVersionSeen}`.padEnd(50) +
       `│\n` +
-      `│  Run: npm i -g pound-cli  (or pnpm/yarn/bun)`.padEnd(50) +
+      `│  Run: npm i -g pound-cli`.padEnd(50) +
       `│\n` +
       `└─────────────────────────────────────────────────┘\n`
   );

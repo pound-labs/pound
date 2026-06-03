@@ -4,7 +4,7 @@ Skills aren't just Markdown instruction files anymore — they can bundle depend
 
 ## The problem
 
-Right now, there's no safe way to use a skill you didn't write yourself. Skills and its depencies run with full access to your machine. People are losing data and getting hacked because of this, and there's no real fix yet.
+Right now, there's no safe way to use a skill you didn't write yourself. Skills and its dependencies run with full access to your machine. People are losing data and getting hacked because of this, and there's no real fix yet.
 
 ## Sandboxed MCP Servers & Scripts
 
