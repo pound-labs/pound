@@ -2,7 +2,7 @@
 
 ## The problem with skills today
 
-When you install a skill, it lives on your machine as a local file. Every Claude Code session loads the YAMP frontmatter into your context which can become a real problem for skill power users. The more skills you have installed, the more bloat you carry around. **That bloat costs you real money!**
+When you install a skill, it lives on your machine as a local file. Every Claude Code session loads the YAML frontmatter into your context which can become a real problem for skill power users. The more skills you have installed, the more bloat you carry around. **That bloat costs you real money!**
 
 And when an author updates a skill? You have no idea. You're stuck on your local version and would have to manually update — which if we're honest no one does.
 
