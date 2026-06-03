@@ -2,14 +2,6 @@
 
 The `pound` CLI lets you manage your skills from the terminal. Most people only ever touch it through Claude Code (the `#` commands), but every command is available directly.
 
-Commands fall into three groups:
-
-- [Account](#account) — `pound signup`
-- [Skills](#skills) — `pound search`, `pound get`, `pound list`, `pound add`
-- [Maintenance](#maintenance) — `pound cleanup`, `pound --version`, `pound --help`
-
----
-
 ## Account
 
 ### pound signup
