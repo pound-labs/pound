@@ -102,8 +102,6 @@ When you fetch a skill, Pound does two things:
 
 Bundles don't pile up. On install, Pound adds a `SessionEnd` hook to `~/.claude/settings.json` that runs `pound cleanup` when a session ends, removing that session's bundle and its symlinks. If a session ever dies without firing the hook (a crash, a hard kill), the next `pound get` opportunistically sweeps any bundle whose owning Claude Code process is no longer running. Bundles created from plain terminal use (not inside Claude Code) are left alone until you run `pound cleanup --all`.
 
-> **Uninstalling:** `npm uninstall -g pound-cli` removes the binary but not `~/.pound/` or the `~/.claude/settings.json` hook — npm no longer runs uninstall scripts. For a fully clean removal, delete `~/.pound/` and remove the `pound cleanup --from-hook-stdin` entry from `~/.claude/settings.json` by hand.
-
 ## Next steps
 
 - [Coming Soon](/docs/coming-soon)

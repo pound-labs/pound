@@ -176,19 +176,54 @@ async function cmdAdd(filePath: string, args: string[]): Promise<void> {
 }
 
 function printUsage(): never {
-  process.stdout.write(
-    `Pound commands:
+  const tty = process.stdout.isTTY && process.env.NO_COLOR === undefined;
+  const b = (s: string) => (tty ? `\x1b[1m${s}\x1b[0m` : s);
+  const d = (s: string) => (tty ? `\x1b[2m${s}\x1b[0m` : s);
+  const cy = (s: string) => (tty ? `\x1b[1;36m${s}\x1b[0m` : s);
+  const mg = (s: string) => (tty ? `\x1b[1;35m${s}\x1b[0m` : s);
+  const ye = (s: string) => (tty ? `\x1b[33m${s}\x1b[0m` : s);
 
-- pound signup — link your GitHub account (required to publish public skills)
-- pound search <query> — search for skills by description
-- pound get <skill-name> — fetch and activate a skill
-- pound list [mine|<username>] — shows top 10 most popular skills, your own skills, or a specific user's public skills
-- pound add <path> [--slug <slug>] [--public|--private] — upload a local skill (.md, .zip, or directory; the CLI builds the ZIP and validates SKILL.md at root)
-- pound cleanup [--id <session-id> | --all] — remove fetched skill bundles from ~/.pound/skills/ (default: sweep dirs whose owning Claude Code session is gone; --id: remove one; --all: wipe everything)
-- pound --version — show the installed CLI version
-- pound --help — show this help
-`
-  );
+  // ANSI codes are invisible — strip them before measuring visible width.
+  const vlen = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "").length;
+  const rpad = (s: string, n: number) => s + " ".repeat(Math.max(0, n - vlen(s)));
+
+  const COL = 33;
+  const I = "    ";
+  const row = (sig: string, desc: string) => `${I}${rpad(sig, COL)}${d(desc)}`;
+  const sec = (title: string) => `\n${I}${b(title)}`;
+  const ex = (s: string) => `${I}${d("$")} ${s}`;
+
+  const lines = [
+    "",
+    `  ${mg("pound")} ${d("v" + CLI_VERSION)}  ${d("—")}  ${d("skill registry for Claude Code")}`,
+    `  ${d("Usage: pound <command> [flags]")}`,
+    sec("Account"),
+    row(`${cy("signup")}`, "Link your GitHub account  " + d("(required for public skills)")),
+    sec("Skills"),
+    row(`${cy("search")} ${d("<query>")}`, "Search the registry by description"),
+    row(`${cy("get")} ${d("<skill>")}`, "Fetch and activate a skill"),
+    row(`${cy("list")}`, "Top 10 most popular skills"),
+    row(`${cy("list")} ${d("mine")}`, "Your uploaded skills"),
+    row(`${cy("list")} ${d("<username>")}`, "A user's public skills"),
+    row(
+      `${cy("add")} ${d("<path>")} ${ye("--public")}${d("|")}${ye("--private")}`,
+      "Upload a skill  " + d("(.md, .zip, or directory)")
+    ),
+    sec("Maintenance"),
+    row(`${cy("cleanup")}`, "Sweep bundles for dead sessions"),
+    row(`${cy("cleanup")} ${ye("--id")} ${d("<id>")}`, "Remove one session's bundle"),
+    row(`${cy("cleanup")} ${ye("--all")}`, "Wipe all downloaded skills"),
+    sec("Flags"),
+    row(`${ye("--version")}`, "Show installed version"),
+    row(`${ye("--help")}`, "Show this help"),
+    sec("Examples"),
+    ex(`pound get code-reviewer`),
+    ex(`pound search "review pull requests"`),
+    ex(`pound add ./my-skill ${ye("--public")}`),
+    "",
+  ];
+
+  process.stdout.write(lines.join("\n") + "\n");
   process.exit(0);
 }
 
