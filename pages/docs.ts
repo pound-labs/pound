@@ -235,7 +235,9 @@ function docsLayout(activeSlug: string, bodyContent: string): string {
       // Expand a page's in-page sections as indented sub-links once it's active.
       if (slug !== activeSlug || !SUBNAV[slug]) return [link];
       const subLinks = SUBNAV[slug]
-        .map(({ id, title: subTitle }) => `<a class="sub" href="/docs/${slug}#${id}">${subTitle}</a>`)
+        .map(
+          ({ id, title: subTitle }) => `<a class="sub" href="/docs/${slug}#${id}">${subTitle}</a>`
+        )
         .join("");
       // Group the sub-links so one continuous left border runs the whole height
       // (per-item borders break into segments because of the nav gap).
@@ -253,7 +255,6 @@ ${SHARED_STYLES}
 
   body {
     min-height: 100vh;
-    zoom: 1.05;
   }
 
   .sidebar {
