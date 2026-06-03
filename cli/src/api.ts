@@ -55,7 +55,7 @@ export async function apiFetch(
       .join(" ")
       .trim();
     process.stdout.write(
-      `CLI ${getCliVersion()} is no longer supported — ${message}\n       Run: npm i -g pound-cli\n`
+      `CLI ${getCliVersion()} is no longer supported — ${message}\n       Run: npm i -g pound-cli  (or pnpm/yarn/bun)\n`
     );
     process.exit(0);
   }
@@ -82,7 +82,7 @@ export function maybePrintUpdateNotice(): void {
     `\n┌─────────────────────────────────────────────────┐\n` +
       `│  Update available: ${ver} → ${latestVersionSeen}`.padEnd(50) +
       `│\n` +
-      `│  Run: npm i -g pound-cli`.padEnd(50) +
+      `│  Run: npm i -g pound-cli  (or pnpm/yarn/bun)`.padEnd(50) +
       `│\n` +
       `└─────────────────────────────────────────────────┘\n`
   );
