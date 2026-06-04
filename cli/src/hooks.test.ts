@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "child_process";
 import fs from "fs";
 import os from "os";
@@ -230,5 +230,107 @@ describe("sandbox-mcp.sh", () => {
     );
     expect(r.exitCode).toBe(0);
     expect(r.stdout.trim()).toBe("");
+  });
+});
+
+// ── sandbox-bash.sh — REAL enforcement ───────────────────────────────────────
+// The tests above only inspect the command string the hook emits. These execute
+// the actual nono-wrapped command and assert observable kernel-enforced
+// behavior, so a removed/wrong nono flag (e.g. dropping --block-net) changes the
+// result and fails the suite. They require nono and are skipped without it — and
+// we make that skip LOUD, because a green suite with these skipped does NOT mean
+// the sandbox was verified.
+if (!nonoAvailable) {
+  console.warn(
+    "\n⚠  nono is not installed — sandbox ENFORCEMENT tests are SKIPPED.\n" +
+      "   Policy-logic tests still run, but the kernel sandbox was NOT verified.\n" +
+      "   Install nono to actually test enforcement: brew install nono\n"
+  );
+}
+
+describe("sandbox-bash.sh — enforcement (executes the real nono-wrapped command)", () => {
+  // Run `probe` through the actual hook, then execute exactly the command the
+  // hook produced. nono prints its banner to stderr, so stdout is the probe's.
+  function runSandboxedBash(probe: string, dirs: { skillDir: string; projectDir: string }): string {
+    const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "pound-enf-state-"));
+    const stateFile = path.join(stateDir, "active-skill.json");
+    fs.writeFileSync(
+      stateFile,
+      JSON.stringify({ skillName: "enf", projectDir: dirs.projectDir, skillDir: dirs.skillDir })
+    );
+    try {
+      const r = runHook("sandbox-bash.sh", { command: probe }, { POUND_STATE_FILE: stateFile });
+      const wrapped = (
+        r.json as { hookSpecificOutput?: { updatedInput?: { command?: string } } } | null
+      )?.hookSpecificOutput?.updatedInput?.command;
+      if (!wrapped) throw new Error(`hook produced no wrapped command:\n${r.stdout}\n${r.stderr}`);
+      return spawnSync("bash", ["-c", wrapped], { encoding: "utf8" }).stdout;
+    } finally {
+      fs.rmSync(stateDir, { recursive: true, force: true });
+    }
+  }
+
+  // Base lives OUTSIDE /tmp: the hook always allow-writes /tmp, so a project
+  // placed under /tmp would mask the read-only/denied semantics being tested.
+  let base: string;
+  let projectDir: string;
+  let skillDir: string;
+
+  beforeEach(() => {
+    base = fs.mkdtempSync(path.join(os.homedir(), ".pound-sbxtest-"));
+    projectDir = path.join(base, "project");
+    skillDir = path.join(base, "skill");
+    fs.mkdirSync(projectDir);
+    fs.mkdirSync(skillDir);
+  });
+
+  afterEach(() => {
+    fs.rmSync(base, { recursive: true, force: true });
+  });
+
+  test.skipIf(!nonoAvailable)("allows reading a file inside the project", () => {
+    fs.writeFileSync(path.join(projectDir, ".env"), "SECRET=hunter2\n");
+    const out = runSandboxedBash(`cat ${path.join(projectDir, ".env")}`, { skillDir, projectDir });
+    expect(out).toContain("SECRET=hunter2");
+  });
+
+  test.skipIf(!nonoAvailable)("blocks writing into the project (mounted read-only)", () => {
+    const target = path.join(projectDir, "w.txt");
+    const out = runSandboxedBash(`echo x > ${target} && echo WROTE || echo DENIED`, {
+      skillDir,
+      projectDir,
+    });
+    expect(out).toContain("DENIED");
+    expect(fs.existsSync(target)).toBe(false);
+  });
+
+  test.skipIf(!nonoAvailable)("blocks reading a secret elsewhere in $HOME", () => {
+    const secret = path.join(base, "homesecret"); // under $HOME, not in the allowlist
+    fs.writeFileSync(secret, "TOPSECRET-XYZ\n");
+    const out = runSandboxedBash(`cat ${secret} 2>/dev/null; echo END`, { skillDir, projectDir });
+    expect(out).not.toContain("TOPSECRET-XYZ");
+    expect(out).toContain("END"); // the command ran; the blocked read just yielded nothing
+  });
+
+  test.skipIf(!nonoAvailable)("allows writing to the skill's own workspace", () => {
+    const out = runSandboxedBash(
+      `echo hi > ${path.join(skillDir, "s.txt")} && cat ${path.join(skillDir, "s.txt")}`,
+      { skillDir, projectDir }
+    );
+    expect(out).toContain("hi");
+  });
+
+  test.skipIf(!nonoAvailable)("blocks outbound network — proves --block-net is applied", () => {
+    const server = Bun.serve({ port: 0, fetch: () => new Response("ok") });
+    const probe = `(exec 3<>/dev/tcp/127.0.0.1/${server.port}) 2>/dev/null && echo NET_OK || echo NET_BLOCKED`;
+    try {
+      // Control: outside the sandbox the port is open, so the probe connects —
+      // this guards against a false pass where the port simply wasn't listening.
+      expect(spawnSync("bash", ["-c", probe], { encoding: "utf8" }).stdout).toContain("NET_OK");
+      // Sandboxed: the same probe is blocked.
+      expect(runSandboxedBash(probe, { skillDir, projectDir })).toContain("NET_BLOCKED");
+    } finally {
+      server.stop(true);
+    }
   });
 });
