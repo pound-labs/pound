@@ -262,7 +262,6 @@ ${SHARED_STYLES}
 
   body {
     min-height: 100vh;
-    zoom: 1.05;
   }
 
   .sidebar {
@@ -473,6 +472,7 @@ ${SHARED_STYLES}
     position: absolute;
     top: 10px;
     right: 10px;
+    z-index: 3;
     background: none;
     border: none;
     padding: 2px;
@@ -483,23 +483,6 @@ ${SHARED_STYLES}
   }
 
   .copy-btn:hover { color: var(--ink); }
-
-  .hash-particle {
-    position: fixed;
-    pointer-events: none;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-weight: 500;
-    color: var(--ink);
-    z-index: 1;
-    will-change: transform, opacity;
-    animation: hash-smoke var(--dur) ease-out forwards;
-  }
-
-  @keyframes hash-smoke {
-    0%   { transform: translate(0, 0) scale(0.7);                    opacity: 0; }
-    8%   { opacity: var(--peak-opacity); }
-    100% { transform: translate(var(--dx), var(--dy)) scale(1.1);    opacity: 0; }
-  }
 
   .sidebar { animation: el-fade-in 0.2s ease both; }
   .content { animation: el-fade-in 0.2s ease 0.05s both; }
@@ -523,33 +506,6 @@ ${buildNav(activeSlug)}
   ${bodyContent}
 </div>
 <script>
-  function spawnHash(originRect) {
-    const count = 6 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < count; i++) {
-      const el = document.createElement('span');
-      el.className = 'hash-particle';
-      el.textContent = '#';
-      const size = 9 + Math.random() * 5;
-      el.style.fontSize = size + 'px';
-      const spawnX = originRect.left + 6 + Math.random() * Math.max(0, originRect.width - 12);
-      const spawnY = originRect.top + originRect.height / 2;
-      const drift = (Math.random() - 0.5) * 12;
-      const rise = 140 + Math.random() * 100;
-      const dur = 1600 + Math.random() * 800;
-      const delay = i * 80 + Math.random() * 60;
-      const peakOpacity = 0.25 + Math.random() * 0.35;
-      el.style.setProperty('--dx', drift + 'px');
-      el.style.setProperty('--dy', -rise + 'px');
-      el.style.setProperty('--dur', dur + 'ms');
-      el.style.setProperty('--peak-opacity', peakOpacity);
-      el.style.animationDelay = delay + 'ms';
-      el.style.left = (spawnX - size * 0.35) + 'px';
-      el.style.top = (spawnY - size * 0.5) + 'px';
-      document.body.appendChild(el);
-      el.addEventListener('animationend', () => el.remove());
-    }
-  }
-
   const copyIcon = '<svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/><path d="M10.5 4.5V2.5A1.5 1.5 0 0 0 9 1H2.5A1.5 1.5 0 0 0 1 2.5V9a1.5 1.5 0 0 0 1.5 1.5h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>';
   const checkIcon = '<svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M2.5 8L6 11.5L12.5 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -566,27 +522,12 @@ ${buildNav(activeSlug)}
     btn.setAttribute('aria-label', 'Copy');
     btn.innerHTML = copyIcon;
     btn.addEventListener('click', async () => {
-      const rect = btn.getBoundingClientRect();
-      const shield = btn.cloneNode(true);
-      shield.style.position = 'fixed';
-      shield.style.zIndex = '2';
-      shield.style.pointerEvents = 'none';
-      shield.style.margin = '0';
-      shield.style.left = rect.left + 'px';
-      shield.style.top = rect.top + 'px';
-      shield.style.width = rect.width + 'px';
-      shield.style.height = rect.height + 'px';
-      shield.style.boxSizing = 'border-box';
-      shield.style.background = 'color-mix(in srgb, var(--bg) 93%, var(--ink))';
-      document.body.appendChild(shield);
-      spawnHash(rect);
       const code = pre.querySelector('code');
       try {
         await navigator.clipboard.writeText(code ? code.textContent : pre.textContent);
-        shield.innerHTML = checkIcon;
-        setTimeout(() => { shield.innerHTML = copyIcon; }, 1500);
       } catch (e) {}
-      setTimeout(() => shield.remove(), 2500);
+      btn.innerHTML = checkIcon;
+      setTimeout(() => { btn.innerHTML = copyIcon; }, 1500);
     });
     wrapper.appendChild(btn);
   });

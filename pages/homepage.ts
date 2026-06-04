@@ -36,7 +36,6 @@ export function homepage(): Response {
     align-items: center;
     justify-content: center;
     position: relative;
-    zoom: 1.05;
   }
 
   .field { display: none; }
@@ -305,7 +304,7 @@ export function homepage(): Response {
   <div class="mark">pound</div>
   <button class="install" id="install" type="button" aria-label="Copy install command">
     <span class="dollar">$</span>
-    <span class="label-text">npm i pound-cli</span>
+    <span class="label-text">npm i -g pound-cli</span>
     <span class="copied-text">copied</span>
     <svg class="copy-ic" viewBox="0 0 15 15" fill="none" aria-hidden="true">
       <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25"/>
