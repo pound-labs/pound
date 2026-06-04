@@ -84,6 +84,18 @@ describe("sandbox-bash.sh — active session, nono available", () => {
     });
   });
 
+  test.skipIf(!nonoAvailable)("runs nono non-interactively (no terminal prompts)", () => {
+    // Without --allow-cwd, nono prompts "Share <cwd>? [y/N]" on the controlling
+    // terminal and hangs a skill's Bash command. Lock the non-interactive flags in.
+    withStateFile(os.tmpdir(), process.cwd(), (stateFile) => {
+      const r = runHook("sandbox-bash.sh", { command: "echo hi" }, { POUND_STATE_FILE: stateFile });
+      const cmd = (r.json as { hookSpecificOutput: { updatedInput: { command: string } } })
+        .hookSpecificOutput.updatedInput.command;
+      expect(cmd).toContain("--allow-cwd");
+      expect(cmd).toContain("--suppress-save-prompt");
+    });
+  });
+
   test.skipIf(!nonoAvailable)("includes skill dir and project dir in nono args", () => {
     const projectDir = process.cwd();
     const skillDir = os.tmpdir();

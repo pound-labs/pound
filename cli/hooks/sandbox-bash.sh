@@ -23,11 +23,16 @@ ORIGINAL_CMD=$(echo "$INPUT" | jq -r '.tool_input.command')
 DESCRIPTION=$(echo "$INPUT" | jq -r '.tool_input.description // ""')
 BG=$(echo "$INPUT" | jq -r '.tool_input.run_in_background // false')
 
+# --allow-cwd and --suppress-save-prompt keep nono fully non-interactive: without
+# them nono prompts on the controlling terminal ("Share <cwd>? [y/N]" and a
+# denied-paths review), which would hang a skill's Bash command inside a session.
+# --allow-cwd grants read-only access to the invocation dir (the project); the
+# suppress flag silences save-profile prompts on denials without granting access.
 WRAPPED=$(jq -rn \
   --arg cmd "$ORIGINAL_CMD" \
   --arg skill_dir "$SKILL_DIR" \
   --arg project_dir "$PROJECT_DIR" \
-  '"nono run --allow \($skill_dir) --allow /tmp --read \($project_dir) --block-net -- bash -c \($cmd | @sh)"')
+  '"nono run --allow \($skill_dir) --allow /tmp --read \($project_dir) --block-net --allow-cwd --suppress-save-prompt / -- bash -c \($cmd | @sh)"')
 
 jq -n \
   --arg cmd "$WRAPPED" \
