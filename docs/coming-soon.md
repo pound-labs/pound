@@ -1,11 +1,15 @@
 # Coming Soon
 
-Skills aren't just Markdown instruction files anymore — they can bundle dependencies like scripts and MCP servers. The next big thing is running all of that safely.
+Skills aren't just Markdown instruction files anymore — they can bundle dependencies like scripts and MCP servers. Today, [Sandboxing](/docs/sandboxing) already confines a skill's shell commands and file access to a kernel sandbox. The next step is extending that same protection to everything a skill bundles.
 
-## The problem
+## The gap today
 
-Right now, there's no safe way to use a skill you didn't write yourself. Skills and its depencies run with full access to your machine. People are losing data and getting hacked because of this, and there's no real fix yet.
+The sandbox covers the **Bash** and **file** tools, but a skill's bundled **MCP servers** still run as normal processes — they aren't sandboxed yet. That's the last unguarded path a bundled dependency could take.
 
-## Sandboxed MCP Servers & Scripts
+## Sandboxed MCP servers & scripts
 
-Pound v2 fixes this: every bundled script and MCP server runs in a fully sandboxed environment, zero configuration required. No Docker, no setup. Just `#<skill-name>` and go, completely safe. **Even if the skill is malicious it has no chance of causing harm!**
+Pound will launch a skill's MCP servers inside the same `nono` kernel sandbox at startup — zero configuration, no Docker, no setup. Just `#<skill-name>` and go, with the skill's servers confined the same way its shell commands already are.
+
+## What sandboxing will still not do
+
+Even then, the sandbox is a **blast-radius control**, not a guarantee. It limits what a skill can reach; it can't stop a skill from writing malicious code into the project it's allowed to edit, and it isn't a defense against prompt injection. Always review what a skill produces — see [Sandboxing](/docs/sandboxing).

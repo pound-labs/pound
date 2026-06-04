@@ -55,4 +55,4 @@ Without a private match, it would load `frank/code-reviewer` as the most-used pu
 
 ## Next steps
 
-- [CLI](/docs/cli)
+- [Sandboxing](/docs/sandboxing)

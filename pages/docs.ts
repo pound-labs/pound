@@ -30,6 +30,7 @@ const PAGES: Record<string, string> = {
   "getting-started": "Getting Started",
   "how-to-use": "Commands",
   skills: "Skills",
+  sandboxing: "Sandboxing",
   cli: "CLI",
   "coming-soon": "Coming Soon",
 };
@@ -37,6 +38,12 @@ const PAGES: Record<string, string> = {
 // In-page sections to surface as indented sidebar sub-links. The `id`s must
 // match the heading slugs produced by `slugifyHeading` for that page.
 const SUBNAV: Record<string, Array<{ id: string; title: string }>> = {
+  sandboxing: [
+    { id: "how-it-works", title: "How it works" },
+    { id: "requirement-install-nono", title: "Install nono" },
+    { id: "what-the-sandbox-protects-against", title: "What it protects against" },
+    { id: "what-the-sandbox-does-not-cover", title: "What it doesn't cover" },
+  ],
   cli: [
     { id: "account", title: "Account" },
     { id: "skills", title: "Skills" },
@@ -235,7 +242,9 @@ function docsLayout(activeSlug: string, bodyContent: string): string {
       // Expand a page's in-page sections as indented sub-links once it's active.
       if (slug !== activeSlug || !SUBNAV[slug]) return [link];
       const subLinks = SUBNAV[slug]
-        .map(({ id, title: subTitle }) => `<a class="sub" href="/docs/${slug}#${id}">${subTitle}</a>`)
+        .map(
+          ({ id, title: subTitle }) => `<a class="sub" href="/docs/${slug}#${id}">${subTitle}</a>`
+        )
         .join("");
       // Group the sub-links so one continuous left border runs the whole height
       // (per-item borders break into segments because of the nav gap).

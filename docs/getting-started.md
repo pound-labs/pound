@@ -5,20 +5,20 @@ Pound is a skill registry for Claude Code. Skills are instruction sets that give
 ## Install
 
 ```bash
-# npm
 npm i -g pound-cli
-
-# pnpm
-pnpm add -g pound-cli
-
-# yarn
-yarn global add pound-cli
-
-# bun
-bun add -g pound-cli
 ```
 
-That's it. An account is created automatically — no sign-in required. From this account you can search and fetch public skills, and upload your own **private** skills. Open any Claude Code session and you're ready to go.
+An account is created automatically — no sign-in required. From this account you can search and fetch public skills, and upload your own **private** skills. Open any Claude Code session and you're ready to go.
+
+## Install nono (required for sandboxing)
+
+Pound runs every skill inside a sandbox so a skill you didn't write can't read your secrets, exfiltrate data, or trash your machine. That sandbox is enforced by [`nono`](https://nono.sh), a kernel-sandboxing tool:
+
+```bash
+brew install nono
+```
+
+> ⚠️ **Sandboxing does not work without `nono`.** If it isn't installed, skills still run but their shell commands are **not** kernel-sandboxed — Pound only prints a warning. Install `nono` to actually be protected. Full details and limits: [Sandboxing](/docs/sandboxing).
 
 ## Verify
 

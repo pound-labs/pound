@@ -13,8 +13,10 @@ import {
   getClaudeSkillsDir,
   getSessionDir,
   getFullPoundSkillsPath,
+  getStateFile,
   removeOrphanedSymlinks,
   sweepStaleSessions,
+  writeSkillState,
 } from "./session";
 
 // Redirect HOME so the suite never touches the real ~/.pound — important
@@ -330,5 +332,40 @@ describe("sweepStaleSessions (with symlinks)", () => {
     sweepStaleSessions();
     expect(fs.lstatSync(path.join(CLAUDE_SKILLS_ROOT, "live-skill")).isSymbolicLink()).toBe(true);
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe("getStateFile", () => {
+  test("returns ~/.pound/active-skill.json respecting $HOME", () => {
+    expect(getStateFile()).toBe(path.join(fakeHome, ".pound", "active-skill.json"));
+  });
+});
+
+describe("writeSkillState", () => {
+  test("creates the state file with the given fields", () => {
+    const stateFile = path.join(SESSION_ROOT, "state-1", "active-skill.json");
+    writeSkillState(stateFile, {
+      skillName: "git-helper",
+      projectDir: "/Users/otto/myproject",
+      skillDir: "/tmp/skill",
+    });
+    const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+    expect(state.skillName).toBe("git-helper");
+    expect(state.projectDir).toBe("/Users/otto/myproject");
+    expect(state.skillDir).toBe("/tmp/skill");
+  });
+
+  test("creates parent directories if missing", () => {
+    const nested = path.join(SESSION_ROOT, "deeply", "nested", "active-skill.json");
+    writeSkillState(nested, { skillName: "x", projectDir: "/x", skillDir: "/x" });
+    expect(fs.existsSync(nested)).toBe(true);
+  });
+
+  test("overwrites an existing state file", () => {
+    const stateFile = path.join(SESSION_ROOT, "state-2", "active-skill.json");
+    writeSkillState(stateFile, { skillName: "first", projectDir: "/a", skillDir: "/a" });
+    writeSkillState(stateFile, { skillName: "second", projectDir: "/b", skillDir: "/b" });
+    const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+    expect(state.skillName).toBe("second");
   });
 });

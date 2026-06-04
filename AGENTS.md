@@ -1,11 +1,17 @@
 # pound
 
-Pound is a skill registry for Claude Code. Skills are instruction sets that give Claude new capabilities. Skills are fetched on demand at the start of each session, so you always get the latest version. Fetched bundles live in `~/.pound/skills/` for the duration of the session and are cleaned up automatically when the session ends — see [Local files](#local-files) below.
+Pound is a skill registry for Claude Code with two promises: every skill runs **inside a sandbox**, and every skill is **always up to date**. Skills are instruction sets that give Claude new capabilities. They're fetched live each time you call one — so you always get the author's latest version — and while a skill is active its file and shell access is confined to a kernel sandbox. Fetched bundles live in `~/.pound/skills/` for the duration of the session and are cleaned up automatically when the session ends — see [Local files](#local-files) below.
 
 ## Install
 
 ```
 npm i -g pound-cli
+```
+
+For the full sandbox, also install [`nono`](https://nono.sh) — the kernel-sandboxing tool Pound uses to confine shell commands. Without it, skills still run but shell commands aren't kernel-sandboxed (Pound warns you).
+
+```
+brew install nono
 ```
 
 ## Sign Up (optional)
@@ -27,6 +33,17 @@ In any Claude Code session, call a skill by name:
 ```
 
 Examples: #deploy-checklist, #write-tests, #code-review
+
+## Sandboxing
+
+A skill you didn't write runs with your permissions. While a Pound skill is active, Pound confines it through PreToolUse hooks installed in `~/.claude/settings.json`:
+
+- **Shell commands** run inside a `nono` kernel sandbox with **network blocked** and the filesystem limited to the skill's workspace, `/tmp`, and read-only access to your project.
+- **File reads/writes** are filtered: your project and the skill's own files are allowed; `~/.ssh`, `~/.aws`, `~/.config/gcloud`, `~/.gnupg`, `~/.netrc`, and the rest of your home directory are blocked.
+
+This stops the common attacks — stealing credentials, exfiltrating data over the network, trashing your machine. The hooks are no-ops when no skill is active.
+
+**What it does not cover:** the sandbox limits what a skill can _reach_, not what it can _write_. Because skills edit code in your project, Pound cannot stop a skill from writing malicious or buggy code into your repo, and it is not a defense against prompt injection. Review skill output like a pull request from a stranger. See [Sandboxing](https://pound.sh/docs/sandboxing) for the full model.
 
 ## Discover skills
 
