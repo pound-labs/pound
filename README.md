@@ -1,14 +1,16 @@
 # Pound
 
-A skill registry for Claude Code. Skills are instruction sets that give Claude new capabilities — fetched on demand, always up to date.
+A skill registry for Claude Code with two promises: every skill runs **inside a sandbox**, and every skill is **always up to date**.
 
 ## The problem
 
-When you install skills the traditional way, they live as local files on your machine. Every Claude Code session loads the YAML frontmatter of every installed skill into context — whether you're using them or not. The more skills you have installed, the more frontmatter bloat you carry around on every single session. And that bloat costs real money. When a skill author ships an update, you have no idea and stay stuck on your local version.
+A skill is an instruction set — often bundled with scripts and tools — that Claude follows and executes. The moment you run one you didn't write yourself, it has the same access you do: it can read `~/.ssh`, your cloud credentials, and reach out to the network. A single bad skill can quietly exfiltrate secrets or trash your machine. That's the thing standing between skill registries and actually being usable.
 
 ## How Pound fixes it
 
-Install the Pound skill once. That's it. Skills are fetched on demand, only when you call them, only for that session — nothing sitting in your context unused. And because skills are always fetched live, you're always on the latest version automatically.
+**Sandboxed.** While a skill is active, Pound confines it: shell commands run in a kernel sandbox (via [`nono`](https://nono.sh)) with the network blocked and the filesystem narrowed to the skill's workspace and your project; file reads/writes to credential stores like `~/.ssh` and `~/.aws` are denied. The common attacks — steal your secrets, phone home, wipe your home directory — are cut off. (It's a blast-radius control, not a guarantee: because skills edit your project, it can't stop a skill from writing bad code into your repo. Review skill output like a pull request from a stranger — see [Sandboxing](./docs/sandboxing.md).)
+
+**Always up to date.** Skills are fetched live, only when you call them, only for that session — nothing permanently installed. Every run pulls the current version, so you're always on the author's latest with nothing to update.
 
 Pound also has a built-in flow for creating and iterating on skills. You can reference files and folders from your project, test as you go, and publish to the registry when you're ready — all without leaving Claude Code.
 
@@ -18,7 +20,13 @@ Pound also has a built-in flow for creating and iterating on skills. You can ref
 npm i -g pound-cli
 ```
 
-An account is created automatically — no sign-in required. Open any Claude Code session and you're ready to go.
+An account is created automatically — no sign-in required. For the full sandbox, also install [`nono`](https://nono.sh) (without it, shell commands aren't kernel-sandboxed and Pound warns you):
+
+```bash
+brew install nono
+```
+
+Open any Claude Code session and you're ready to go.
 
 ## Usage
 

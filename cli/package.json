@@ -12,7 +12,8 @@
   },
   "files": [
     "dist",
-    "SKILL.md"
+    "SKILL.md",
+    "hooks"
   ],
   "scripts": {
     "prebuild": "cp ../SKILL.md ./SKILL.md",

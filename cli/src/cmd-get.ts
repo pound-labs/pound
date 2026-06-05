@@ -2,7 +2,13 @@ import fs from "fs";
 import path from "path";
 import unzipper from "unzipper";
 
-import { createSession, sweepStaleSessions, createSkillSymlink } from "./session";
+import {
+  createSession,
+  sweepStaleSessions,
+  createSkillSymlink,
+  getStateFile,
+  writeSkillState,
+} from "./session";
 import { parseError } from "./config";
 import { cmpVersion, getCliVersion, getLatestVersionSeen } from "./api";
 
@@ -76,6 +82,14 @@ export async function cmdGet(skillName: string, opts: CmdGetOpts): Promise<CmdGe
       ? skillName.split("/").pop()!
       : skillName;
   createSkillSymlink(skillBaseName, sessionDir);
+
+  // Activate the sandbox: the PreToolUse hooks read this to learn which dirs to
+  // allow. skillDir is the extracted bundle dir; projectDir is the user's cwd.
+  writeSkillState(getStateFile(), {
+    skillName: skillBaseName,
+    projectDir: process.cwd(),
+    skillDir: sessionDir,
+  });
 
   process.stdout.write(content);
 

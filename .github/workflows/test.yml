@@ -23,5 +23,12 @@ jobs:
         run: npm ci --ignore-scripts
         working-directory: cli
 
+      - name: Install nono (enables sandbox enforcement tests)
+        # Best-effort: when nono installs, the sandbox-bash enforcement tests run
+        # and verify real kernel isolation. If it can't install, those tests skip
+        # loudly (see hooks.test.ts) rather than failing the build.
+        continue-on-error: true
+        run: brew install nono
+
       - name: Run tests
         run: bun test

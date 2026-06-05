@@ -32,6 +32,24 @@ export function getClaudeSkillsDir(): string {
   return path.join(process.env.HOME ?? os.homedir(), ".claude", "skills");
 }
 
+// State written by `pound get` so the always-registered sandbox hooks know
+// which skill is active and which dirs to allow. Absent = no active skill =
+// hooks are no-ops.
+export function getStateFile(): string {
+  return path.join(process.env.HOME ?? os.homedir(), ".pound", "active-skill.json");
+}
+
+export interface SkillState {
+  skillName: string;
+  projectDir: string;
+  skillDir: string;
+}
+
+export function writeSkillState(stateFile: string, state: SkillState): void {
+  fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+  fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+}
+
 export function createSkillSymlink(skillName: string, sessionDir: string): void {
   const claudeSkillsDir = getClaudeSkillsDir();
   fs.mkdirSync(claudeSkillsDir, { recursive: true });

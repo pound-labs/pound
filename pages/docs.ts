@@ -30,6 +30,7 @@ const PAGES: Record<string, string> = {
   "getting-started": "Getting Started",
   "how-to-use": "Commands",
   skills: "Skills",
+  sandboxing: "Sandboxing",
   cli: "CLI",
   "coming-soon": "Coming Soon",
 };
@@ -37,6 +38,12 @@ const PAGES: Record<string, string> = {
 // In-page sections to surface as indented sidebar sub-links. The `id`s must
 // match the heading slugs produced by `slugifyHeading` for that page.
 const SUBNAV: Record<string, Array<{ id: string; title: string }>> = {
+  sandboxing: [
+    { id: "how-it-works", title: "How it works" },
+    { id: "requirement-install-nono", title: "Install nono" },
+    { id: "what-the-sandbox-protects-against", title: "What it protects against" },
+    { id: "what-the-sandbox-does-not-cover", title: "What it doesn't cover" },
+  ],
   cli: [
     { id: "account", title: "Account" },
     { id: "skills", title: "Skills" },
